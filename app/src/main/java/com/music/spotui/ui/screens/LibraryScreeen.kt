@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -80,8 +82,8 @@ import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.navigation.artistRoute
 import com.music.spotui.ui.navigation.playlistRoute
-import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.LocalAppleDark
 import com.music.spotui.ui.viewmodel.LibraryViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,10 +108,15 @@ fun LibraryScreen(navController: NavController) {
         )
     }
 
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val surfaceVar = MaterialTheme.colorScheme.surfaceVariant
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(bg)
             .statusBarsPadding()
     ) {
         // Header: title + account avatar. Built by hand (rather than a fixed-height
@@ -123,7 +130,7 @@ fun LibraryScreen(navController: NavController) {
             Text(
                 text = "Library",
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = onBg,
                 fontSize = 32.sp,
                 letterSpacing = (-0.8).sp,
                 modifier = Modifier.weight(1f),
@@ -131,7 +138,7 @@ fun LibraryScreen(navController: NavController) {
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = "Search library",
-                tint = if (searchActive) AppPalette else Color(0xFFFA2D48),
+                tint = AppPalette,
                 modifier = Modifier
                     .padding(end = 14.dp)
                     .size(23.dp)
@@ -147,7 +154,7 @@ fun LibraryScreen(navController: NavController) {
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(AppPalette.copy(alpha = 0.22f))
+                    .background(AppPalette.copy(alpha = 0.16f))
                     .clickable { showAccount = true },
                 contentAlignment = Alignment.Center,
             ) {
@@ -165,7 +172,7 @@ fun LibraryScreen(navController: NavController) {
             }
         }
 
-        // Grid/list switch, like the icon at the top-right of Spotify's library.
+        // Grid/list switch, like the icon at the top-right of the library.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -176,7 +183,7 @@ fun LibraryScreen(navController: NavController) {
             Icon(
                 painter = painterResource(if (gridView) R.drawable.ic_view_list else R.drawable.ic_view_grid),
                 contentDescription = if (gridView) "Show as list" else "Show as grid",
-                tint = Color.White,
+                tint = AppPalette,
                 modifier = Modifier
                     .size(18.dp)
                     .clickable(
@@ -196,21 +203,21 @@ fun LibraryScreen(navController: NavController) {
                     .fillMaxWidth()
                     .padding(16.dp, 0.dp, 16.dp, 6.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF1C1C1E))
+                    .background(surfaceVar)
                     .padding(horizontal = 12.dp),
             ) {
-                Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF888888), modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Search, contentDescription = null, tint = secondary, modifier = Modifier.size(18.dp))
                 BasicTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     singleLine = true,
-                    textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
+                    textStyle = TextStyle(color = onBg, fontSize = 15.sp),
                     modifier = Modifier
                         .weight(1f)
                         .padding(8.dp, 10.dp),
                     decorationBox = { inner ->
                         Box {
-                            if (searchQuery.isEmpty()) Text("Filter your library…", color = Color(0xFF888888), fontSize = 15.sp)
+                            if (searchQuery.isEmpty()) Text("Filter your library…", color = secondary, fontSize = 15.sp)
                             inner()
                         }
                     },
@@ -219,7 +226,7 @@ fun LibraryScreen(navController: NavController) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Clear",
-                        tint = Color(0xFF888888),
+                        tint = secondary,
                         modifier = Modifier
                             .size(18.dp)
                             .clickable(
@@ -274,12 +281,18 @@ fun SumUpLibraryScreen(
         Box(modifier = Modifier.padding(20.dp, 40.dp)) { Snackbar(showMessage = "Library is Empty") }
         return
     }
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val tileBg = MaterialTheme.colorScheme.surfaceVariant
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+
     LazyColumn(
         contentPadding = PaddingValues(top = 10.dp, bottom = 130.dp),
         modifier = Modifier
             .fillMaxSize()
             .padding(padding)
-            .background(Color(AppBackground.toArgb()))
+            .background(bg)
     ) {
         // Listening history & stats entry.
         item {
@@ -303,8 +316,8 @@ fun SumUpLibraryScreen(
                     Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
                 }
                 Column(modifier = Modifier.padding(start = 12.dp)) {
-                    Text(text = "Listening history", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(text = "Your plays and stats", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(text = "Listening history", color = onBg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(text = "Your plays and stats", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -325,18 +338,18 @@ fun SumUpLibraryScreen(
                     modifier = Modifier
                         .size(55.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF2C2C2E)),
+                        .background(tileBg),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_library_big),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = AppPalette,
                         modifier = Modifier.size(26.dp),
                     )
                 }
                 Column(modifier = Modifier.padding(start = 12.dp)) {
-                    Text(text = "Local files", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(text = "Music imported from this device", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(text = "Local files", color = onBg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(text = "Music imported from this device", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -360,21 +373,26 @@ fun SumUpLibraryScreen(
                     contentScale = ContentScale.Crop,
                     contentDescription = ""
                 )
-                Column(modifier = Modifier.padding(start = 12.dp)) {
-                    Text(text = entry.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(text = entry.subtitle, color = Color(0xFF98989F), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
+                    Text(text = entry.name, color = onBg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(text = entry.subtitle, color = secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
+            HorizontalDivider(
+                color = dividerColor.copy(alpha = 0.6f),
+                thickness = 0.5.dp,
+                modifier = Modifier.padding(start = 92.dp, end = 20.dp),
+            )
         }
         // ── Artists the user follows on Spotify ──
         if (followedArtists.isNotEmpty()) {
             item {
                 Text(
                     text = "Artists you follow",
-                    color = Color.White,
-                    fontSize = 17.sp,
+                    color = onBg,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(20.dp, 16.dp, 20.dp, 4.dp),
+                    modifier = Modifier.padding(20.dp, 18.dp, 20.dp, 6.dp),
                 )
             }
             items(followedArtists) { artist ->
@@ -397,8 +415,8 @@ fun SumUpLibraryScreen(
                         contentDescription = ""
                     )
                     Column(modifier = Modifier.padding(start = 12.dp)) {
-                        Text(text = artist.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text = "Artist", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Text(text = artist.name, color = onBg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = "Artist", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -430,12 +448,17 @@ fun LibraryGridScreen(
         Box(modifier = Modifier.padding(20.dp, 40.dp)) { Snackbar(showMessage = "Library is Empty") }
         return
     }
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val tileBg = MaterialTheme.colorScheme.surfaceVariant
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         modifier = Modifier
             .fillMaxSize()
             .padding(padding)
-            .background(Color(AppBackground.toArgb())),
+            .background(bg),
         contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 130.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -459,8 +482,8 @@ fun LibraryGridScreen(
                     Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = "Listening history", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(text = "Your plays and stats", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = "Listening history", color = onBg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = "Your plays and stats", color = secondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         // Local files (imported device audio) entry, as a tile.
@@ -477,18 +500,18 @@ fun LibraryGridScreen(
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF2C2C2E)),
+                        .background(tileBg),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_library_big),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = AppPalette,
                         modifier = Modifier.size(32.dp),
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = "Local files", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(text = "Music on device", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = "Local files", color = onBg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = "Music on device", color = secondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         items(entries) { entry ->
@@ -508,16 +531,16 @@ fun LibraryGridScreen(
                     contentDescription = ""
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = entry.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(text = entry.subtitle, color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = entry.name, color = onBg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = entry.subtitle, color = secondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (followedArtists.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     text = "Artists you follow",
-                    color = Color.White,
-                    fontSize = 17.sp,
+                    color = onBg,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 6.dp),
                 )
@@ -540,8 +563,8 @@ fun LibraryGridScreen(
                         contentDescription = ""
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(text = artist.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                    Text(text = "Artist", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+                    Text(text = artist.name, color = onBg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    Text(text = "Artist", color = secondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -550,11 +573,13 @@ fun LibraryGridScreen(
 
 @Composable
 private fun LibrarySkeleton(padding: PaddingValues) {
+    val bg = MaterialTheme.colorScheme.background
+    val shimmer = MaterialTheme.colorScheme.surfaceVariant
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(padding)
-            .background(Color(AppBackground.toArgb()))
+            .background(bg)
     ) {
         Spacer(modifier = Modifier.height(10.dp))
         repeat(8) {
@@ -564,11 +589,11 @@ private fun LibrarySkeleton(padding: PaddingValues) {
                     .fillMaxWidth()
                     .padding(20.dp, 6.dp)
             ) {
-                Box(modifier = Modifier.size(55.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1C1C1E)))
+                Box(modifier = Modifier.size(55.dp).clip(RoundedCornerShape(10.dp)).background(shimmer))
                 Column(modifier = Modifier.padding(start = 12.dp)) {
-                    Box(modifier = Modifier.height(14.dp).width(160.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1C1C1E)))
+                    Box(modifier = Modifier.height(14.dp).width(160.dp).clip(RoundedCornerShape(8.dp)).background(shimmer))
                     Spacer(modifier = Modifier.height(6.dp))
-                    Box(modifier = Modifier.height(11.dp).width(90.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1C1C1E)))
+                    Box(modifier = Modifier.height(11.dp).width(90.dp).clip(RoundedCornerShape(8.dp)).background(shimmer))
                 }
             }
         }
@@ -584,60 +609,197 @@ private fun AccountSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
+    val isDark = LocalAppleDark.current
+    val sheetBg = if (isDark) Color(0xFF111113) else Color(0xFFF2F2F7)
+    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color.White
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF111113),
+        containerColor = sheetBg,
     ) {
-        Column(modifier = Modifier.navigationBarsPadding()) {
+        Column(
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp),
+        ) {
+            Text(
+                text = "Account",
+                color = onBg,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
+            )
+
+            // Profile card
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp, 16.dp, 16.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(cardBg)
+                    .padding(14.dp),
             ) {
                 Box(
-                    modifier = Modifier.size(56.dp).clip(CircleShape).background(Color(0xFF2C2C2E)),
-                    contentAlignment = Alignment.Center
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .background(AppPalette.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (account.imageUrl.isNotBlank()) AccountAvatar(account.imageUrl, 56.dp)
-                    else Icon(Icons.Default.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+                    if (account.imageUrl.isNotBlank()) AccountAvatar(account.imageUrl, 54.dp)
+                    else Icon(Icons.Default.Person, contentDescription = null, tint = AppPalette, modifier = Modifier.size(28.dp))
                 }
                 Spacer(modifier = Modifier.width(14.dp))
-                Column {
-                    Text(account.name.ifBlank { "Spotify user" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (account.email.isNotBlank()) Text(account.email, color = Color.Gray, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (account.plan.isNotBlank()) Text("Spotify ${account.plan}", color = Color(0xFFFA2D48), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        account.name.ifBlank { "Apple Music User" },
+                        color = onBg,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (account.email.isNotBlank()) {
+                        Text(account.email, color = secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (account.plan.isNotBlank()) {
+                        Text(
+                            account.plan.replaceFirstChar { it.uppercase() },
+                            color = AppPalette,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
-            HorizontalDivider(color = Color(0xFF1C1C1E))
 
-            AccountRow("Account") { onDismiss() }
-            AccountRow("Listening history") {
-                onDismiss()
-                navController.navigate(Routes.History.route)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // iOS grouped menu card
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(cardBg),
+            ) {
+                AccountGroupedRow(
+                    label = "Settings",
+                    iconRes = R.drawable.ic_settings,
+                    onClick = {
+                        onDismiss()
+                        navController.navigate(Routes.Settings.route)
+                    },
+                )
+                HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                AccountGroupedRow(
+                    label = "Downloads",
+                    iconRes = R.drawable.ic_download,
+                    onClick = {
+                        onDismiss()
+                        navController.navigate(Routes.Downloads.route)
+                    },
+                )
+                HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                AccountGroupedRow(
+                    label = "Listening History",
+                    iconVector = Icons.Default.DateRange,
+                    onClick = {
+                        onDismiss()
+                        navController.navigate(Routes.History.route)
+                    },
+                )
+                HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                AccountGroupedRow(
+                    label = "Music Source",
+                    iconRes = R.drawable.ic_devices,
+                    onClick = {
+                        onDismiss()
+                        navController.navigate(Routes.MusicSource.route)
+                    },
+                )
             }
-            HorizontalDivider(color = Color(0xFF1C1C1E))
-            AccountRow("Log out", tint = Color(0xFFE57373)) {
-                SpotifySession.setSpDc(context, "")
-                Api.HomeCache.clear()
-                onDismiss()
-                navController.navigate(Routes.Login.route) {
-                    popUpTo(0) { inclusive = true }
-                }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Sign out button card
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(cardBg)
+                    .clickable {
+                        SpotifySession.setSpDc(context, "")
+                        Api.HomeCache.clear()
+                        onDismiss()
+                        navController.navigate(Routes.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 15.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = "Sign Out",
+                    color = Color(0xFFFF3B30),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-private fun AccountRow(label: String, tint: Color = Color.White, onClick: () -> Unit) {
-    Text(
-        text = label,
-        color = tint,
-        fontSize = 15.sp,
+private fun AccountGroupedRow(
+    label: String,
+    iconRes: Int? = null,
+    iconVector: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val chevronTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(20.dp, 16.dp)
-    )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = AppPalette,
+                modifier = Modifier.size(22.dp),
+            )
+        } else if (iconVector != null) {
+            Icon(
+                imageVector = iconVector,
+                contentDescription = null,
+                tint = AppPalette,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Text(
+            text = label,
+            color = onBg,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = chevronTint,
+            modifier = Modifier.size(20.dp),
+        )
+    }
 }

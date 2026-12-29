@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -42,7 +43,7 @@ import com.music.spotui.ui.theme.AppPalette
 fun AppleLargeTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onBackground,
         fontSize = 34.sp,
         fontWeight = FontWeight.Bold,
         modifier = modifier.padding(horizontal = 20.dp, vertical = 10.dp),
@@ -64,7 +65,7 @@ fun AppleSectionHeader(
     ) {
         Text(
             text = title,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onBackground,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
@@ -99,7 +100,7 @@ fun AppleListRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     circleArtwork: Boolean = false,
-    placeholderColor: Color = Color(0xFF2C2C2E),
+    placeholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -135,7 +136,7 @@ fun AppleListRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -144,7 +145,7 @@ fun AppleListRow(
             if (subtitle.isNotBlank()) {
                 Text(
                     text = subtitle,
-                    color = Color(0xFF98989F),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -188,12 +189,12 @@ fun AppleArtworkCard(
                     if (circleArtwork) androidx.compose.foundation.shape.CircleShape
                     else RoundedCornerShape(14.dp)
                 )
-                .background(Color(0xFF1C1C1E)),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = title,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onBackground,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -204,7 +205,7 @@ fun AppleArtworkCard(
         if (subtitle.isNotBlank()) {
             Text(
                 text = subtitle,
-                color = Color(0xFF98989F),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

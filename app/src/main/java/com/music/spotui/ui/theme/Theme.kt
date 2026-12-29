@@ -1,7 +1,7 @@
 package com.music.spotui.ui.theme
 
 import android.app.Activity
-import android.graphics.Color.toArgb
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -10,13 +10,59 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+
+enum class AppleThemeMode(val label: String) {
+    LIGHT("Light"),
+    DARK("Dark"),
+    SYSTEM("System"),
+}
+
+/**
+ * Reactive UI-layer theme preference persisted in SharedPreferences("settings_prefs").
+ * Defaults to LIGHT (Apple Music white mode) and updates every screen immediately.
+ */
+object AppleThemeController {
+    private const val PREFS = "settings_prefs"
+    private const val KEY = "apple_theme_mode"
+    private var loaded = false
+
+    var mode by mutableStateOf(AppleThemeMode.LIGHT)
+        private set
+
+    fun init(context: Context) {
+        if (loaded) return
+        loaded = true
+        val saved = context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY, AppleThemeMode.LIGHT.name)
+        mode = runCatching { AppleThemeMode.valueOf(saved ?: AppleThemeMode.LIGHT.name) }
+            .getOrDefault(AppleThemeMode.LIGHT)
+    }
+
+    fun setMode(context: Context, newMode: AppleThemeMode) {
+        mode = newMode
+        loaded = true
+        context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY, newMode.name)
+            .apply()
+    }
+}
+
+val LocalAppleDark = staticCompositionLocalOf { false }
 
 // Apple Music dark scheme: pure black background, elevated/surface grays,
 // #F5F5F7 primary text and the #FA2D48 Apple Music accent.
@@ -48,7 +94,8 @@ private val DarkColorScheme = darkColorScheme(
     scrim = Color.Black,
 )
 
-// Apple Music light scheme: white background, #1D1D1F text, same red accent.
+// Apple Music light scheme: pure white background, #F2F2F7 grouped surfaces,
+// #1D1D1F primary ink, #6E6E73 secondary ink, and the #FA2D48 accent.
 private val LightColorScheme = lightColorScheme(
     primary = Pink40,
     onPrimary = Color.White,
@@ -56,20 +103,20 @@ private val LightColorScheme = lightColorScheme(
     onPrimaryContainer = Color(0xFF1D1D1F),
     secondary = PurpleGrey40,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF5F5F7),
+    secondaryContainer = Color(0xFFF2F2F7),
     onSecondaryContainer = Color(0xFF1D1D1F),
     tertiary = Pink80,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFF5F5F7),
+    tertiaryContainer = Color(0xFFF2F2F7),
     onTertiaryContainer = Color(0xFF1D1D1F),
     background = Color.White,
     onBackground = Color(0xFF1D1D1F),
     surface = Color.White,
     onSurface = Color(0xFF1D1D1F),
-    surfaceVariant = Color(0xFFF5F5F7),
+    surfaceVariant = Color(0xFFF2F2F7),
     onSurfaceVariant = Color(0xFF6E6E73),
     outline = Color(0xFFC6C6C8),
-    outlineVariant = Color(0xFFE3E3E8),
+    outlineVariant = Color(0xFFE5E5EA),
     error = Color(0xFFD70015),
     onError = Color.White,
     errorContainer = Color(0xFFFFE5E3),
@@ -79,21 +126,25 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun SpotuiTheme(
-    // Always dark: Apple Music look stays the same on every device,
-    // even when the phone system is in light mode.
-    darkTheme: Boolean = true,
-    // Dynamic color is available on Android 12+
+    darkTheme: Boolean = false,
     // Off by default so the Apple Music palette stays consistent on every device.
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
+    AppleThemeController.init(context)
+    val systemDark = isSystemInDarkTheme()
+    val effectiveDark = when (AppleThemeController.mode) {
+        AppleThemeMode.LIGHT -> false
+        AppleThemeMode.DARK -> true
+        AppleThemeMode.SYSTEM -> systemDark
+    }
+
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (effectiveDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
-        darkTheme -> DarkColorScheme
+        effectiveDark -> DarkColorScheme
         else -> LightColorScheme
     }
     val view = LocalView.current
@@ -101,23 +152,28 @@ fun SpotuiTheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = Color.Transparent.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            window.navigationBarColor = Color.Transparent.toArgb()
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !effectiveDark
+            controller.isAppearanceLightNavigationBars = !effectiveDark
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-    ) {
-        // Bare Text() uses LocalTextStyle, which MaterialTheme does NOT derive
-        // from the typography — so provide Montserrat as the global default so
-        // every screen picks it up without touching each Text call.
-        androidx.compose.material3.ProvideTextStyle(
-            value = androidx.compose.material3.LocalTextStyle.current.copy(
-                fontFamily = Montserrat,
-                letterSpacing = (-0.2).sp,
-            ),
-            content = content,
-        )
+    CompositionLocalProvider(LocalAppleDark provides effectiveDark) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+        ) {
+            // Bare Text() uses LocalTextStyle, which MaterialTheme does NOT derive
+            // from the typography — so provide Montserrat as the global default so
+            // every screen picks it up without touching each Text call.
+            androidx.compose.material3.ProvideTextStyle(
+                value = androidx.compose.material3.LocalTextStyle.current.copy(
+                    fontFamily = Montserrat,
+                    letterSpacing = (-0.2).sp,
+                ),
+                content = content,
+            )
+        }
     }
 }

@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +76,7 @@ import com.music.spotui.ui.navigation.playlistRoute
 import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.theme.GridBackground
+import com.music.spotui.ui.theme.LocalAppleDark
 import com.music.spotui.ui.viewmodel.HomeViewModel
 import java.time.LocalTime
 
@@ -89,9 +91,10 @@ fun HomeScreen(navController: NavController){
     val artists by homeViewModel.artists.collectAsState()
 
     Surface(
+        color = MaterialTheme.colorScheme.background,
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
     ) {
         val feed = (home as? Response.Success)?.data
@@ -124,7 +127,7 @@ fun HomeScreen(navController: NavController){
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = "Couldn't load music.\nCheck your connection and try again.",
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -160,12 +163,8 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel) {
         contentPadding = PaddingValues(bottom = 130.dp),
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        item {
-            // Apple Music "Listen Now" style large title above everything.
-            AppleLargeTitle("Listen Now")
-        }
         item {
             HomeHeaderRow(navController)
         }
@@ -209,7 +208,7 @@ private fun HomeHeaderRow(navController: NavController) {
         ) {
             Text(
                 text = "Listen Now",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.8).sp,
@@ -224,7 +223,7 @@ private fun HomeHeaderRow(navController: NavController) {
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(AppPalette.copy(alpha = 0.22f))
+                        .background(AppPalette.copy(alpha = 0.16f))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -269,24 +268,40 @@ private fun HomeHeaderRow(navController: NavController) {
 
 @Composable
 private fun HomePill(label: String, selected: Boolean = false, onClick: () -> Unit) {
+    val isDark = LocalAppleDark.current
+    val bg = when {
+        selected -> AppPalette
+        isDark -> Color(0xFF1C1C1E)
+        else -> Color(0xFFF2F2F7)
+    }
+    val textColor = when {
+        selected -> Color.White
+        isDark -> Color(0xFFE5E5EA)
+        else -> Color(0xFF1D1D1F)
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) AppPalette else Color(0xFF1C1C1E))
+            .background(bg)
+            .border(
+                width = if (selected) 0.dp else 0.5.dp,
+                color = if (selected) Color.Transparent else MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(10.dp),
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else Color(0xFFE5E5EA),
+            color = textColor,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
         )
     }
 }
 
-/** "Spotui x.y" pill: checks GitHub every few hours and turns into an update link. */
+/** "Apple Music x.y" pill: checks GitHub every few hours and turns into an update link. */
 @Composable
 private fun UpdateButton() {
     val context = LocalContext.current
@@ -302,11 +317,13 @@ private fun UpdateButton() {
         context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
     }
     val found = update
+    val chipBg = if (found != null) AppPalette else MaterialTheme.colorScheme.surfaceVariant
+    val chipText = if (found != null) Color.White else MaterialTheme.colorScheme.onBackground
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (found != null) Color(0xFFFA2D48) else Color(0xFF1C1C1E))
+            .background(chipBg)
             .clickable {
                 if (found != null) openRelease(found.url) else scope.launch {
                     val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -324,7 +341,7 @@ private fun UpdateButton() {
     ) {
         Text(
             text = if (found != null) "Update ${found.version}" else "Apple Music $current",
-            color = if (found != null) Color.White else Color.White,
+            color = chipText,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -349,7 +366,7 @@ private fun HomeShortcutGrid(navController: NavController, items: List<HomeItem>
                             .weight(1f)
                             .height(48.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(GridBackground.toArgb()))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -365,7 +382,7 @@ private fun HomeShortcutGrid(navController: NavController, items: List<HomeItem>
                         )
                         Text(
                             text = item.name,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
@@ -419,7 +436,7 @@ fun SumUpHomeScreen(navController : NavController, albums: List<AlbumsModel>, ar
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .background(Color(AppBackground.toArgb()))
+            .background(MaterialTheme.colorScheme.background)
     ){
 
         GreetingSection()
@@ -461,14 +478,14 @@ fun GreetingSection(name : String = "User") {
             Text(
                 text = greeting,
                 style = MaterialTheme.typography.headlineSmall,
-                color = Color.White,
-                fontSize = 22.sp,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Bold
                 )
             Text(
                 text = "Have a Nice Day",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
                 )
         }
@@ -533,7 +550,7 @@ fun HomePlaylistGrid(navController: NavController, albums: List<AlbumsModel>) {
                         modifier = Modifier
                             .padding(2.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(GridBackground.toArgb()))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .width(180.dp)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -554,7 +571,7 @@ fun HomePlaylistGrid(navController: NavController, albums: List<AlbumsModel>) {
                         Text(modifier = Modifier.padding(5.dp),
                             text = chunkedAlbums[it][album].name,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -578,7 +595,7 @@ fun HomeAlbums(
     Text(modifier = Modifier
         .padding(20.dp, 10.dp, 0.dp, 0.dp),
         text = "Albums",
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onBackground,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold)
         LazyRow(modifier = Modifier.padding(6.dp)){
@@ -610,13 +627,13 @@ fun HomeAlbums(
                         fontSize = 13.sp,
                         text = reversedAlbum[album].name,
                         textAlign = TextAlign.Center,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onBackground,
                         fontWeight = FontWeight.Bold)
                     Text(
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
                         text = reversedAlbum[album].artists,
-                        color = Color.LightGray)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
             }
@@ -676,7 +693,7 @@ fun HomeArtists(
     Text(modifier = Modifier
         .padding(20.dp, 10.dp, 0.dp, 0.dp),
         text = "Best of Artists",
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onBackground,
         fontSize = 23.sp,
         fontWeight = FontWeight.Bold)
     LazyRow(modifier = Modifier.padding(6.dp)){
@@ -707,7 +724,7 @@ fun HomeArtists(
                         contentDescription = "Albums")
                     Text(modifier = Modifier.padding(2.dp),
                         text = "This is ${artists[artist].name}",
-                        color = Color.LightGray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp)
                 }
 
@@ -729,7 +746,7 @@ fun ImageCard(
     Text(modifier = Modifier
         .padding(20.dp, 10.dp, 0.dp, 0.dp),
         text = "Discover",
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onBackground,
         fontSize = 22.sp,
         fontWeight = FontWeight.Bold)
     Column(

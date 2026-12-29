@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -90,9 +91,10 @@ fun SearchScreen(navController: NavController) {
     val searchResults = (results as? Response.Success)?.data ?: SearchResults()
 
     Surface(
+        color = MaterialTheme.colorScheme.background,
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         SumUpSearchScreen(navController = navController, searchResults, searchViewModel, loading = results is Response.Loading)
     }
@@ -143,7 +145,7 @@ fun SumUpSearchScreen(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 130.dp),
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
 
     ){
@@ -174,13 +176,13 @@ fun SumUpSearchScreen(
                     ) {
                         Text(
                             "Recent searches",
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
                             "Clear",
-                            color = Color(0xFF98989F),
+                            color = AppPalette,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable(
@@ -322,7 +324,7 @@ private fun SearchLoadingRows() {
             // A wave passes down the list: each row brightens a little after the one above.
             val phase = ((t - i * 0.08f) % 1f + 1f) % 1f
             val glow = 0.10f + 0.10f * kotlin.math.sin(phase * kotlin.math.PI.toFloat()).coerceAtLeast(0f)
-            val shade = Color.White.copy(alpha = glow)
+            val shade = MaterialTheme.colorScheme.onBackground.copy(alpha = glow * 0.65f)
             Row(Modifier.fillMaxWidth().padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).background(shade, if (i % 4 == 2) CircleShape else RoundedCornerShape(10.dp)))
                 Column(Modifier.padding(start = 12.dp)) {
@@ -407,7 +409,7 @@ fun RecentItemRow(
                 .weight(1f)
                 .padding(start = 10.dp, end = 8.dp),
         ) {
-            Text(text = item.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(text = item.name, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             val subtitle = when (item.type) {
                 "song" -> "Song • ${item.singer}"
                 "artist" -> "Artist"
@@ -415,11 +417,11 @@ fun RecentItemRow(
                 "show" -> "Podcast" + (if (item.singer.isNotBlank()) " • ${item.singer}" else "")
                 else -> ""
             }
-            Text(text = subtitle, color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(text = subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
         Icon(
             imageVector = Icons.Default.Close,
-            tint = Color(0xFF98989F),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .size(20.dp)
                 .clickable(
@@ -446,7 +448,7 @@ fun SearchSongRow(
     val likeState = searchViewModel.likeState.value
     LaunchedEffect(likeState) { isLiked = isSongLiked(context, song.id.toString()) }
     val currentPlayingIndicatorColor =
-        if (song.id == searchViewModel.currentSongId.value) Color(AppPalette.toArgb()) else Color.White
+        if (song.id == searchViewModel.currentSongId.value) AppPalette else MaterialTheme.colorScheme.onBackground
 
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -494,7 +496,7 @@ fun SearchSongRow(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = song.title, color = currentPlayingIndicatorColor, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                Text(text = "Song • ${song.singer}", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(text = "Song • ${song.singer}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
 
@@ -511,7 +513,7 @@ fun SearchSongRow(
                     searchViewModel.updateLikeState(!searchViewModel.likeState.value)
                 },
             painter = if (isLiked) painterResource(id = R.drawable.added) else painterResource(id = R.drawable.ic_add),
-            tint = if (isLiked) Color.White else Color.Gray,
+            tint = if (isLiked) AppPalette else MaterialTheme.colorScheme.onSurfaceVariant,
             contentDescription = "",
         )
     }
@@ -521,7 +523,7 @@ fun SearchSongRow(
 fun SearchSectionHeader(title: String) {
     Text(
         text = title,
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onBackground,
         fontSize = 18.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(16.dp, 18.dp, 16.dp, 4.dp),
@@ -553,10 +555,10 @@ fun SearchShowRow(show: com.music.spotui.data.entity.PodcastModel, onClick: () -
             contentDescription = "",
         )
         Column {
-            Text(text = show.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(text = show.name, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             Text(
                 text = "Podcast" + (if (show.publisher.isNotBlank()) " • ${show.publisher}" else ""),
-                color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1,
             )
         }
     }
@@ -587,8 +589,8 @@ fun SearchArtistRow(artist: com.music.spotui.data.entity.ArtistsModel, onClick: 
             contentDescription = "",
         )
         Column {
-            Text(text = artist.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(text = "Artist", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(text = artist.name, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(text = "Artist", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -618,8 +620,8 @@ fun SearchAlbumRow(album: com.music.spotui.data.entity.AlbumsModel, onClick: () 
             contentDescription = "",
         )
         Column {
-            Text(text = album.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(text = "Album • ${album.artists}", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(text = album.name, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(text = "Album • ${album.artists}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
 }
@@ -651,7 +653,7 @@ fun BrowseAllSection(onCategoryClick: (genre: String, title: String) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "Browse Categories",
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onBackground,
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.4).sp,
@@ -743,7 +745,7 @@ fun SearchTopBar() {
     ) {
         Text(
             text = "Search",
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onBackground,
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp,
@@ -763,16 +765,16 @@ fun SearchStickyBar(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(AppBackground.toArgb()).copy(alpha = 0.94f))
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f))
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(12.dp))
             .height(46.dp)
-            .background(Color(0xFF1C1C1E))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 12.dp),
     ) {
         Icon(
             painterResource(id = R.drawable.ic_search_big),
-            tint = Color(0xFFAEAEB2),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             contentDescription = "Search",
             modifier = Modifier.size(18.dp),
         )
@@ -785,7 +787,7 @@ fun SearchStickyBar(
             value = text,
             textStyle = TextStyle.Default.copy(
                 fontSize = 16.sp,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Normal,
             ),
             colors = TextFieldDefaults.colors(
@@ -802,7 +804,7 @@ fun SearchStickyBar(
             placeholder = {
                 Text(
                     text = "Artists, Songs, Lyrics and More",
-                    color = Color(0xFF8E8E93),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Normal,
                 )
@@ -811,7 +813,7 @@ fun SearchStickyBar(
         if (text.isNotEmpty()) {
             Icon(
                 imageVector = Icons.Default.Close,
-                tint = Color(0xFFAEAEB2),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 contentDescription = "Clear search",
                 modifier = Modifier
                     .size(18.dp)

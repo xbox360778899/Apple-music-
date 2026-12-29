@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -38,6 +39,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.music.spotui.ui.components.MiniPlayer
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.LocalAppleDark
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -56,11 +58,21 @@ fun MainBottomNavigation(
     bottomBarState: MutableState<Boolean>,
     bottomBarPlayerState: MutableState<Boolean>,
 ) {
+    val isDark = LocalAppleDark.current
     val navItems = listOf(
         Routes.Home,
         Routes.Search,
         Routes.Library,
     )
+
+    val scrimColors = if (isDark) {
+        listOf(Color.Transparent, Color(0xD9000000), Color(0xF50A0A0C))
+    } else {
+        listOf(Color.Transparent, Color(0xCCFFFFFF), Color(0xF5FFFFFF))
+    }
+    val barBg = if (isDark) Color(0xEB18181A) else Color(0xF5FFFFFF)
+    val barBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+    val unselectedTint = if (isDark) Color(0xFF98989F) else Color(0xFF6E6E73)
 
     AnimatedVisibility(
         visible = bottomBarState.value,
@@ -71,15 +83,7 @@ fun MainBottomNavigation(
             contentAlignment = Alignment.BottomCenter,
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color(0xD9000000),
-                            Color(0xF50A0A0C),
-                        ),
-                    ),
-                ),
+                .background(Brush.verticalGradient(colors = scrimColors)),
         ) {
             Column(modifier = Modifier.navigationBarsPadding()) {
                 AnimatedVisibility(
@@ -96,11 +100,17 @@ fun MainBottomNavigation(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .shadow(
+                            elevation = if (isDark) 0.dp else 14.dp,
+                            shape = RoundedCornerShape(24.dp),
+                            ambientColor = Color.Black.copy(alpha = 0.08f),
+                            spotColor = Color.Black.copy(alpha = 0.12f),
+                        )
                         .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xE8161618))
+                        .background(barBg)
                         .border(
                             width = 0.5.dp,
-                            color = Color.White.copy(alpha = 0.14f),
+                            color = barBorder,
                             shape = RoundedCornerShape(24.dp),
                         ),
                 ) {
@@ -129,7 +139,7 @@ fun MainBottomNavigation(
                                 label = {
                                     Text(
                                         text = if (item == Routes.Home) "Listen Now" else item.label,
-                                        color = if (selected) AppPalette else Color(0xFF98989F),
+                                        color = if (selected) AppPalette else unselectedTint,
                                         fontSize = 10.sp,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         maxLines = 1,
@@ -148,7 +158,7 @@ fun MainBottomNavigation(
                                 interactionSource = NoRippleInteractionSource(),
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = AppPalette,
-                                    unselectedIconColor = Color(0xFF98989F),
+                                    unselectedIconColor = unselectedTint,
                                     indicatorColor = Color.Transparent,
                                 ),
                             )

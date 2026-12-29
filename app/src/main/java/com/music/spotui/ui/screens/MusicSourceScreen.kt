@@ -1,6 +1,8 @@
 package com.music.spotui.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,48 +14,77 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.music.spotui.R
 import com.music.spotui.data.preferences.MusicSource
 import com.music.spotui.data.preferences.isYoutubeLoggedIn
 import com.music.spotui.data.preferences.setPrimaryMusicSource
 import com.music.spotui.ui.navigation.Routes
+import com.music.spotui.ui.theme.AppPalette
 
 /** First-run choice made after Spotify supplies the catalog and library. */
 @Composable
 fun MusicSourceScreen(navController: NavController) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(bg)) {
         Column(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("Choose your music source", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Apple Music",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(18.dp)),
+            )
+            Spacer(Modifier.height(22.dp))
+            Text(
+                "Choose your music source",
+                color = onBg,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.5).sp,
+                textAlign = TextAlign.Center,
+            )
             Spacer(Modifier.height(10.dp))
             Text(
-                "Spotify keeps your library and recommendations. Choose where Spotui streams the audio.",
-                color = Color(0xFF98989F), fontSize = 14.sp, textAlign = TextAlign.Center,
+                "Your library and recommendations stay synced. Choose where Apple Music streams audio.",
+                color = secondary,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 20.sp,
             )
             Spacer(Modifier.height(32.dp))
 
             SourceCard(
                 title = "YouTube Music",
                 subtitle = "Best coverage. Sign in for explicit and age-restricted songs.",
-                color = Color(0xFFFF0033),
+                color = AppPalette,
             ) {
                 if (isYoutubeLoggedIn(context)) {
                     setPrimaryMusicSource(context, MusicSource.YOUTUBE_MUSIC)
@@ -76,9 +107,19 @@ fun MusicSourceScreen(navController: NavController) {
 
 @Composable
 private fun SourceCard(title: String, subtitle: String, color: Color, onClick: () -> Unit) {
+    val cardBg = MaterialTheme.colorScheme.surfaceVariant
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+
     Row(
         modifier = Modifier.fillMaxWidth()
-            .background(Color(0xFF111113), RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(cardBg)
+            .border(
+                width = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(16.dp),
+            )
             .clickable(onClick = onClick)
             .padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -88,9 +129,9 @@ private fun SourceCard(title: String, subtitle: String, color: Color, onClick: (
             contentAlignment = Alignment.Center,
         ) { Text("♫", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Color(0xFF98989F), fontSize = 12.sp, lineHeight = 17.sp)
+            Text(title, color = onBg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = secondary, fontSize = 12.sp, lineHeight = 17.sp)
         }
-        Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = color)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = color)
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -64,20 +66,21 @@ import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.theme.GridBackground
+import com.music.spotui.ui.theme.LocalAppleDark
 import com.music.spotui.ui.viewmodel.PlayerViewModel
 import kotlinx.coroutines.delay
 
 @Composable
 fun Loader() {
     Column(Modifier
-        .background(Color(AppBackground.toArgb())),
+        .background(MaterialTheme.colorScheme.background),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         CircularProgressIndicator(
             modifier = Modifier
                 .size(45.dp),
-            color = Color(0xFFFA2D48)
+            color = AppPalette
         )
     }
 
@@ -153,22 +156,42 @@ fun MiniPlayer(navController: NavHostController) {
         )
     }
 
+    val isDark = LocalAppleDark.current
+    val primaryInk = if (isDark) Color.White else Color(0xFF1D1D1F)
+    val secondaryInk = if (isDark) Color.White.copy(alpha = 0.65f) else Color(0xFF6E6E73)
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.08f)
+    val miniBgBrush = if (isDark) {
+        Brush.horizontalGradient(
+            colors = listOf(
+                darkVibrantColor.copy(alpha = 0.88f),
+                Color(0xE81C1C1E),
+            ),
+        )
+    } else {
+        val softTint = androidx.compose.ui.graphics.lerp(Color.White, darkVibrantColor, 0.08f)
+        Brush.horizontalGradient(
+            colors = listOf(
+                Color(0xFAFFFFFF),
+                softTint.copy(alpha = 0.96f),
+            ),
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        darkVibrantColor.copy(alpha = 0.88f),
-                        Color(0xE61C1C1E),
-                    ),
-                ),
+            .shadow(
+                elevation = if (isDark) 0.dp else 12.dp,
+                shape = RoundedCornerShape(16.dp),
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.12f),
             )
+            .clip(RoundedCornerShape(16.dp))
+            .background(miniBgBrush)
             .border(
                 width = 0.5.dp,
-                color = Color.White.copy(alpha = 0.16f),
+                color = borderColor,
                 shape = RoundedCornerShape(16.dp),
             )
             .clipToBounds(),
@@ -207,7 +230,7 @@ fun MiniPlayer(navController: NavHostController) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = songTitle.ifBlank { "Not Playing" },
-                        color = Color.White,
+                        color = primaryInk,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -215,7 +238,7 @@ fun MiniPlayer(navController: NavHostController) {
                     )
                     Text(
                         text = songSinger,
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = secondaryInk,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Normal,
                         maxLines = 1,
@@ -258,7 +281,7 @@ fun MiniPlayer(navController: NavHostController) {
                                 )
                             },
                         painter = painterResource(id = R.drawable.ic_add),
-                        tint = Color.White.copy(alpha = 0.85f),
+                        tint = primaryInk.copy(alpha = 0.85f),
                         contentDescription = "Add",
                     )
                 }
@@ -269,7 +292,7 @@ fun MiniPlayer(navController: NavHostController) {
                     else
                         painterResource(id = R.drawable.play_svgrepo_com),
                     contentDescription = if (songPlayingState) "Pause" else "Play",
-                    tint = Color.White,
+                    tint = primaryInk,
                     modifier = Modifier
                         .size(26.dp)
                         .clickable(
@@ -305,7 +328,7 @@ fun MiniPlayer(navController: NavHostController) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_player_skip),
                     contentDescription = "Next",
-                    tint = Color.White.copy(alpha = 0.9f),
+                    tint = primaryInk.copy(alpha = 0.9f),
                     modifier = Modifier
                         .size(24.dp)
                         .clickable(
@@ -325,8 +348,8 @@ fun MiniPlayer(navController: NavHostController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(2.dp),
-            color = Color.White.copy(alpha = 0.85f),
-            trackColor = Color.White.copy(alpha = 0.14f),
+            color = AppPalette,
+            trackColor = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f),
         )
     }
 }
@@ -371,18 +394,19 @@ fun CustomSlider(
 
 @Composable
 fun Snackbar(showMessage : String) {
+    val isDark = LocalAppleDark.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color.White),
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isDark) Color.White else Color(0xFF1D1D1F)),
         contentAlignment = Alignment.Center
     ){
         Text(
             fontWeight = FontWeight.W500,
             fontSize = 14.sp,
-            color = Color.Black,
+            color = if (isDark) Color.Black else Color.White,
             text = showMessage
         )
     }

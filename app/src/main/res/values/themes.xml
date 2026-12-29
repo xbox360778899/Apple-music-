@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Spotui" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Spotui" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
     <style name="splashScreenTheme" parent="Theme.SplashScreen">
         <!-- Apple Music crimson background and crisp white double-note icon. -->
         <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>

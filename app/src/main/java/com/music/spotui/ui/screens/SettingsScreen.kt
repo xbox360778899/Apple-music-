@@ -2,6 +2,7 @@ package com.music.spotui.ui.screens
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -65,8 +67,10 @@ import com.music.spotui.data.preferences.MusicSource
 import com.music.spotui.data.preferences.getPrimaryMusicSource
 import com.music.spotui.data.preferences.isYoutubeLoggedIn
 import com.music.spotui.data.preferences.setPrimaryMusicSource
-import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.AppleThemeController
+import com.music.spotui.ui.theme.AppleThemeMode
+import com.music.spotui.ui.theme.LocalAppleDark
 import java.util.Locale
 
 private val translateLanguages by lazy {
@@ -96,23 +100,29 @@ fun SettingsScreen(navController: NavController) {
         mutableStateOf(getPrimaryMusicSource(context) ?: MusicSource.YOUTUBE_MUSIC)
     }
 
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardBg = MaterialTheme.colorScheme.surfaceVariant
+    val isDark = LocalAppleDark.current
+
     Scaffold(
-        containerColor = AppBackground,
+        containerColor = bg,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Settings", color = Color.White, fontWeight = FontWeight.Bold) },
+                title = { Text("Settings", color = onBg, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = Color.White,
+                        tint = AppPalette,
                         modifier = Modifier
                             .padding(start = 8.dp)
                             .size(26.dp)
                             .clickable { navController.popBackStack() }
                     )
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = AppBackground)
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = bg)
             )
         }
     ) { padding ->
@@ -124,6 +134,18 @@ fun SettingsScreen(navController: NavController) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
+            SectionTitle("Appearance")
+            ThemeModePicker(
+                selected = AppleThemeController.mode,
+                onSelect = { AppleThemeController.setMode(context, it) },
+            )
+            Text(
+                text = "White mode is enabled by default. Switch anytime without restarting.",
+                color = secondary,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+            )
+            Spacer(Modifier.height(12.dp))
             SectionTitle("Audio quality")
             QualityPicker(
                 title = "Streaming over Wi-Fi",
@@ -149,7 +171,7 @@ fun SettingsScreen(navController: NavController) {
             }
             Text(
                 losslessNote,
-                color = Color(0xFF98989F),
+                color = secondary,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 6.dp),
             )
@@ -192,18 +214,18 @@ fun SettingsScreen(navController: NavController) {
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 singleLine = true,
-                label = { Text("Translate lyrics to", color = Color(0xFF98989F)) },
-                placeholder = { Text("Search languages", color = Color(0xFF72728A)) },
+                label = { Text("Translate lyrics to", color = secondary) },
+                placeholder = { Text("Search languages", color = secondary.copy(alpha = 0.7f)) },
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    focusedTextColor = onBg,
+                    unfocusedTextColor = onBg,
                     cursorColor = AppPalette,
                     focusedBorderColor = AppPalette,
-                    unfocusedBorderColor = Color(0xFF3A3A46),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                     focusedLabelColor = AppPalette,
-                    unfocusedLabelColor = Color(0xFF98989F),
-                    focusedContainerColor = AppBackground,
-                    unfocusedContainerColor = AppBackground,
+                    unfocusedLabelColor = secondary,
+                    focusedContainerColor = bg,
+                    unfocusedContainerColor = bg,
                 ),
             )
             languageMatches.forEach { (code, name) ->
@@ -211,7 +233,7 @@ fun SettingsScreen(navController: NavController) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF111113))
+                        .background(cardBg)
                         .clickable {
                             selectedLanguage = code
                             setLyricTranslateLang(context, code)
@@ -220,7 +242,7 @@ fun SettingsScreen(navController: NavController) {
                         .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(name, color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(name, color = onBg, fontSize = 15.sp, modifier = Modifier.weight(1f))
                     Text(code, color = AppPalette, fontSize = 13.sp)
                 }
             }
@@ -230,7 +252,7 @@ fun SettingsScreen(navController: NavController) {
                 } else {
                     "Selected: ${translateLanguages.firstOrNull { it.first == selectedLanguage }?.second ?: selectedLanguage} ($selectedLanguage)"
                 },
-                color = Color(0xFF98989F),
+                color = secondary,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),
             )
@@ -241,17 +263,17 @@ fun SettingsScreen(navController: NavController) {
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Crossfade", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text("Crossfade", color = onBg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text(
                     if (crossfadeMs <= 0f) "Off" else "${(crossfadeMs / 1000f).let { String.format("%.0f", it) }}s",
-                    color = if (crossfadeMs <= 0f) Color(0xFF98989F) else AppPalette,
+                    color = if (crossfadeMs <= 0f) secondary else AppPalette,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
             Text(
                 "Blend the end of a song into the start of the next",
-                color = Color(0xFF98989F),
+                color = secondary,
                 fontSize = 13.sp,
             )
             Slider(
@@ -263,7 +285,7 @@ fun SettingsScreen(navController: NavController) {
                 colors = SliderDefaults.colors(
                     thumbColor = AppPalette,
                     activeTrackColor = AppPalette,
-                    inactiveTrackColor = Color(0xFF2C2C2E),
+                    inactiveTrackColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA),
                 ),
             )
             Spacer(Modifier.height(12.dp))
@@ -320,7 +342,7 @@ fun SettingsScreen(navController: NavController) {
             if (deezerConnected) {
                 Text(
                     text = "Disconnect Deezer",
-                    color = Color(0xFFE57373),
+                    color = Color(0xFFFF3B30),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
@@ -377,7 +399,7 @@ fun SettingsScreen(navController: NavController) {
                 )
                 Text(
                     text = mornyeStatus,
-                    color = Color(0xFF98989F),
+                    color = secondary,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 6.dp),
                 )
@@ -411,14 +433,14 @@ fun SettingsScreen(navController: NavController) {
                 }
                 Text(
                     text = slskStatus,
-                    color = Color(0xFF98989F),
+                    color = secondary,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 6.dp),
                 )
             }
 
             Spacer(Modifier.height(12.dp))
-            SectionTitle("Appearance")
+            SectionTitle("Seasonal")
             var christmas by remember { mutableStateOf(com.music.spotui.data.preferences.isChristmasThemeEnabled(context)) }
             SettingsSwitchRow(
                 title = "Christmas theme",
@@ -433,7 +455,7 @@ fun SettingsScreen(navController: NavController) {
             SectionTitle("Account")
             Text(
                 text = "Log out",
-                color = Color(0xFFE57373),
+                color = Color(0xFFFF3B30),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -454,23 +476,74 @@ fun SettingsScreen(navController: NavController) {
 }
 
 @Composable
+private fun ThemeModePicker(
+    selected: AppleThemeMode,
+    onSelect: (AppleThemeMode) -> Unit,
+) {
+    val isDark = LocalAppleDark.current
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val activeBg = if (isDark) Color(0xFF2C2C2E) else Color.White
+    val activeText = MaterialTheme.colorScheme.onBackground
+    val inactiveText = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(trackColor)
+            .border(
+                width = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(14.dp),
+            )
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        AppleThemeMode.entries.forEach { mode ->
+            val isSel = mode == selected
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isSel) activeBg else Color.Transparent)
+                    .clickable { onSelect(mode) }
+                    .padding(vertical = 10.dp),
+            ) {
+                Text(
+                    text = mode.label,
+                    color = if (isSel) activeText else inactiveText,
+                    fontSize = 14.sp,
+                    fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SourceSettingRow(
     title: String,
     subtitle: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val selectedBg = MaterialTheme.colorScheme.surfaceVariant
+
     Row(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .background(if (selected) Color(0xFF111113) else Color.Transparent)
+            .background(if (selected) selectedBg else Color.Transparent)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = Color(0xFF98989F), fontSize = 12.sp)
+            Text(title, color = onBg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = secondary, fontSize = 12.sp)
         }
         if (selected) {
             Icon(Icons.Filled.Check, contentDescription = "Selected", tint = AppPalette, modifier = Modifier.size(20.dp))
@@ -496,6 +569,10 @@ private fun SettingsSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val isDark = LocalAppleDark.current
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -503,8 +580,8 @@ private fun SettingsSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = Color(0xFF98989F), fontSize = 12.sp)
+            Text(title, color = onBg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = secondary, fontSize = 12.sp)
         }
         Switch(
             checked = checked,
@@ -512,8 +589,9 @@ private fun SettingsSwitchRow(
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = AppPalette,
-                uncheckedThumbColor = Color(0xFF98989F),
-                uncheckedTrackColor = Color(0xFF2C2C2E),
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = if (isDark) Color(0xFF39393D) else Color(0xFFE5E5EA),
+                uncheckedBorderColor = Color.Transparent,
             ),
         )
     }
@@ -525,8 +603,12 @@ private fun QualityPicker(
     selected: StreamQuality,
     onSelect: (StreamQuality) -> Unit
 ) {
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val selectedBg = MaterialTheme.colorScheme.surfaceVariant
+
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, color = onBg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         StreamQuality.entries.forEach { q ->
             val isSel = q == selected
@@ -535,13 +617,13 @@ private fun QualityPicker(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .clickable { onSelect(q) }
-                    .background(if (isSel) Color(0xFF111113) else Color.Transparent)
+                    .background(if (isSel) selectedBg else Color.Transparent)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(q.label, color = Color.White, fontSize = 15.sp)
-                    Text(q.detail, color = Color(0xFF98989F), fontSize = 12.sp)
+                    Text(q.label, color = onBg, fontSize = 15.sp, fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal)
+                    Text(q.detail, color = secondary, fontSize = 12.sp)
                 }
                 if (isSel) {
                     Icon(
