@@ -3,16 +3,23 @@ package com.music.spotui.ui.screens
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebSettings
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +56,7 @@ fun YouTubeLoginScreen(navController: NavController, next: String = "") {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var status by remember { mutableStateOf("Log in to YouTube Music") }
     var hasError by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf<String?>(null) }
     val validating = remember { AtomicBoolean(false) }
 
     LaunchedEffect(Unit) {
@@ -92,7 +101,35 @@ fun YouTubeLoginScreen(navController: NavController, next: String = "") {
                     settings.domStorageEnabled = true
                     settings.databaseEnabled = true
                     settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                    webViewClient = WebViewClient()
+                    // Hide the "; wv" WebView marker so Google treats this
+                    // page like mobile Chrome instead of an embedded WebView.
+                    settings.userAgentString = settings.userAgentString
+                        .replace("; wv", "")
+                        .replace("Version/4.0 ", "")
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                            super.onPageStarted(view, url, favicon)
+                            loadError = null
+                            hasError = false
+                            status = "Log in to YouTube Music"
+                        }
+
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                            error: WebResourceError?,
+                        ) {
+                            super.onReceivedError(view, request, error)
+                            // Only main-page failures matter; subresources
+                            // (images/ads) failing must not blank the login.
+                            if (request?.isForMainFrame == true) {
+                                loadError = error?.description?.toString()
+                                    ?: "Page could not be loaded"
+                                hasError = true
+                                status = "Connection problem"
+                            }
+                        }
+                    }
                     loadUrl(YOUTUBE_LOGIN_URL)
                 }
             },
@@ -103,6 +140,51 @@ fun YouTubeLoginScreen(navController: NavController, next: String = "") {
         ) {
             Text(status, color = if (hasError) Color(0xFFFF5252) else Color(0xFFFF0033),
                 fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
+        }
+
+        // Retry overlay instead of Android's default white
+        // "Webpage not available" error page.
+        if (loadError != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .statusBarsPadding()
+                    .padding(top = 42.dp, start = 24.dp, end = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = "Couldn’t load the login page",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "YouTube/Google connection reset hua. Internet ya VPN check karke Retry dabao.",
+                    color = Color(0xFF98989F),
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(
+                    onClick = {
+                        loadError = null
+                        hasError = false
+                        status = "Log in to YouTube Music"
+                        webView?.clearCache(true)
+                        webView?.loadUrl(YOUTUBE_LOGIN_URL)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFA2D48),
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Text("Retry", fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 
