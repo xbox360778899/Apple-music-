@@ -1,0 +1,6 @@
+{
+  "name": "Spotui",
+  "description": "Apple Music-style music player with frosted glass UI, live audio playback, synced lyrics, search, and persistent playlists.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
