@@ -16,6 +16,7 @@ import com.music.spotui.data.preferences.AppleAccountStore
 import com.music.spotui.data.preferences.LocalPlaylistsStore
 import com.music.spotui.ui.screens.AppleLoginScreen
 import com.music.spotui.ui.screens.AppleProfileScreen
+import com.music.spotui.ui.screens.BrowseScreen
 import com.music.spotui.ui.screens.SpotifyLoginScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -120,6 +121,13 @@ fun MyNavHost(
                 bottomBarPlayerState.value = playerState != ""
             }
                 HomeScreen(navHostController)
+        }
+        composable(Routes.Browse.route){
+            LaunchedEffect(playerState) {
+                bottomBarState.value = true
+                bottomBarPlayerState.value = playerState != ""
+            }
+            BrowseScreen(navHostController)
         }
         composable(Routes.Search.route){
             LaunchedEffect(playerState) {

@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -186,11 +187,21 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
     val history = remember { com.music.spotui.data.preferences.getListeningHistory(context) }
     val localPlaylists = com.music.spotui.data.preferences.LocalPlaylistsStore.getAll(context)
     val localTracks = remember { com.music.spotui.data.preferences.getLocalTracks(context) }
+    var catalog by remember {
+        mutableStateOf(
+            com.music.spotui.data.api.LiveCatalog.peekCached(context)
+                ?: com.music.spotui.data.api.LiveCatalog.CatalogSnapshot()
+        )
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        catalog = com.music.spotui.data.api.LiveCatalog.loadCharts(context)
+    }
 
     val distinctHistory = remember(history) {
         history.distinctBy { "${it.title.lowercase()}|${it.singer.lowercase()}" }
     }
-    val topPickSongs = remember(history) {
+    val topHistorySongs = remember(history) {
         history.groupingBy { "${it.title.lowercase()}|${it.singer.lowercase()}" }
             .eachCount()
             .entries
@@ -201,10 +212,11 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
 
     val onBg = MaterialTheme.colorScheme.onBackground
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val cardBg = MaterialTheme.colorScheme.surfaceVariant
+    val isDark = LocalAppleDark.current
+    val groupBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
 
     LazyColumn(
-        contentPadding = PaddingValues(bottom = 130.dp),
+        contentPadding = PaddingValues(bottom = 140.dp),
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
@@ -217,10 +229,39 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
             item { WrappedHomeSection(navController) }
         }
 
+        // Top Picks — uses live high-res artwork from LiveCatalog (tapping plays via innertube/YouTube)
+        if (catalog.topSongs.isNotEmpty()) {
+            item {
+                AppleSectionHeader(
+                    title = "Top Picks",
+                    onSeeAllClick = { navController.navigate(Routes.Browse.route) },
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    val picks = catalog.topSongs.take(12)
+                    items(picks.size) { i ->
+                        val song = picks[i]
+                        AppleArtworkCard(
+                            imageUrl = song.coverUri,
+                            title = song.title,
+                            subtitle = song.singer,
+                            size = 172.dp,
+                            onClick = { playerViewModel.playSongAt(catalog.topSongs, i, context) },
+                        )
+                    }
+                }
+            }
+        }
+
         // Recently Played (from local listening history)
         if (distinctHistory.isNotEmpty()) {
             item {
-                AppleSectionHeader(title = "Recently Played")
+                AppleSectionHeader(
+                    title = "Recently Played",
+                    onSeeAllClick = { navController.navigate(Routes.History.route) },
+                )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -242,7 +283,7 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
                             imageUrl = entry.image,
                             title = entry.title,
                             subtitle = entry.singer,
-                            size = 162.dp,
+                            size = 156.dp,
                             onClick = { playerViewModel.playSongAt(songsList, i, context) },
                         )
                     }
@@ -250,39 +291,7 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
             }
         }
 
-        // Top Picks (most played tracks from history)
-        if (topPickSongs.isNotEmpty()) {
-            item {
-                AppleSectionHeader(title = "Top Picks")
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    val songsList = topPickSongs.map { h ->
-                        com.music.spotui.data.entity.SongsModel(
-                            id = h.songId,
-                            title = h.title,
-                            album = h.album,
-                            singer = h.singer,
-                            coverUri = h.image,
-                            url = com.music.spotui.di.SongPlayer.buildSpotifyPlayQuery("", h.title, h.singer),
-                        )
-                    }
-                    items(topPickSongs.size) { i ->
-                        val entry = topPickSongs[i]
-                        AppleArtworkCard(
-                            imageUrl = entry.image,
-                            title = entry.title,
-                            subtitle = entry.singer,
-                            size = 170.dp,
-                            onClick = { playerViewModel.playSongAt(songsList, i, context) },
-                        )
-                    }
-                }
-            }
-        }
-
-        // Made For You (local playlists + personal mixes)
+        // Made For You / Heavy Rotation (real artwork from history, local playlists, or catalog)
         item {
             AppleSectionHeader(
                 title = if (accountName.isNotBlank()) "Made For ${accountName.substringBefore(" ")}" else "Made For You"
@@ -294,80 +303,122 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
                 items(localPlaylists.size) { i ->
                     val pl = localPlaylists[i]
                     AppleArtworkCard(
-                        imageUrl = pl.coverUri.ifBlank { pl.tracks.firstOrNull()?.coverUri.orEmpty() },
+                        imageUrl = pl.coverUri.ifBlank {
+                            pl.tracks.firstOrNull()?.coverUri.orEmpty()
+                                .ifBlank { catalog.topAlbums.getOrNull(i)?.coverUri.orEmpty() }
+                        },
                         title = pl.name,
                         subtitle = "${pl.tracks.size} ${if (pl.tracks.size == 1) "song" else "songs"}",
-                        size = 166.dp,
+                        size = 162.dp,
                         onClick = { navController.navigate(playlistRoute(pl.id, pl.name)) },
                     )
                 }
-                item {
-                    AppleArtworkCard(
-                        imageUrl = distinctHistory.firstOrNull()?.image.orEmpty(),
-                        title = "Heavy Rotation",
-                        subtitle = if (history.isEmpty()) "Starts as you listen" else "${history.size} plays logged",
-                        size = 166.dp,
-                        onClick = { navController.navigate(Routes.History.route) },
-                    )
+                if (topHistorySongs.isNotEmpty()) {
+                    val heavySongs = topHistorySongs.map { h ->
+                        com.music.spotui.data.entity.SongsModel(
+                            id = h.songId,
+                            title = h.title,
+                            album = h.album,
+                            singer = h.singer,
+                            coverUri = h.image,
+                            url = com.music.spotui.di.SongPlayer.buildSpotifyPlayQuery("", h.title, h.singer),
+                        )
+                    }
+                    item {
+                        AppleArtworkCard(
+                            imageUrl = topHistorySongs.firstOrNull()?.image.orEmpty()
+                                .ifBlank { catalog.topSongs.firstOrNull()?.coverUri.orEmpty() },
+                            title = "Heavy Rotation",
+                            subtitle = "${history.size} plays logged",
+                            size = 162.dp,
+                            onClick = { playerViewModel.playSongAt(heavySongs, 0, context) },
+                        )
+                    }
                 }
-                item {
+                if (localTracks.isNotEmpty()) {
+                    item {
+                        AppleArtworkCard(
+                            imageUrl = localTracks.firstOrNull()?.coverUri.orEmpty()
+                                .ifBlank { catalog.topAlbums.lastOrNull()?.coverUri.orEmpty() },
+                            title = "Local Lossless",
+                            subtitle = "${localTracks.size} offline songs",
+                            size = 162.dp,
+                            onClick = { navController.navigate(Routes.LocalFiles.route) },
+                        )
+                    }
+                }
+                // Extra live chart mixes when user has few local playlists
+                val extraSongs = catalog.topSongs.drop(12).take(6)
+                items(extraSongs.size) { idx ->
+                    val s = extraSongs[idx]
                     AppleArtworkCard(
-                        imageUrl = localTracks.firstOrNull()?.coverUri.orEmpty(),
-                        title = "Local Lossless",
-                        subtitle = if (localTracks.isEmpty()) "Import device audio" else "${localTracks.size} offline songs",
-                        size = 166.dp,
-                        onClick = { navController.navigate(Routes.LocalFiles.route) },
+                        imageUrl = s.coverUri,
+                        title = s.title,
+                        subtitle = s.singer,
+                        size = 162.dp,
+                        onClick = { playerViewModel.playSongAt(catalog.topSongs, 12 + idx, context) },
                     )
                 }
             }
         }
 
-        // Helpful CTA when brand new with empty history
-        if (history.isEmpty() && localPlaylists.isEmpty()) {
+        // New Releases — 2-column grid with real 600x600 album art
+        if (catalog.topAlbums.isNotEmpty()) {
             item {
-                Column(
+                AppleSectionHeader(
+                    title = "New Releases",
+                    onSeeAllClick = { navController.navigate(Routes.Browse.route) },
+                )
+            }
+            val albumRows = catalog.topAlbums.take(10).chunked(2)
+            items(albumRows.size) { r ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 22.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(cardBg)
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.Start,
+                        .padding(horizontal = 20.dp, vertical = 6.dp),
                 ) {
-                    Text(
-                        text = "Start Listening",
-                        color = onBg,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Search any song to stream instantly via YouTube / InnerTube. Everything you play appears in Recently Played and Top Picks here.",
-                        color = secondary,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(
+                    albumRows[r].forEach { alb ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
+                                .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(AppPalette)
-                                .clickable { navController.navigate(Routes.Search.route) }
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                .background(groupBg)
+                                .clickable { navController.navigate(albumRoute(alb.name, alb.artists)) }
+                                .padding(end = 8.dp),
                         ) {
-                            Text("Search Music", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.background)
-                                .clickable { navController.navigate(Routes.Library.route) }
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                        ) {
-                            Text("Open Library", color = onBg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            GlideImage(
+                                model = alb.coverUri,
+                                contentDescription = alb.name,
+                                contentScale = ContentScale.Crop,
+                                loading = placeholder(R.drawable.placeholder),
+                                failure = placeholder(R.drawable.placeholder),
+                                modifier = Modifier
+                                    .size(62.dp)
+                                    .clip(RoundedCornerShape(12.dp)),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = alb.name,
+                                    color = onBg,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = alb.artists,
+                                    color = secondary,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
+                    if (albumRows[r].size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }

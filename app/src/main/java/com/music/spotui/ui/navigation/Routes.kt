@@ -8,7 +8,8 @@ sealed class Routes(
     val label : String,
     val route : String
 ) {
-    object Home : Routes(icon = R.drawable.ic_home_filled, label = "Home", route = "home")
+    object Home : Routes(icon = R.drawable.ic_home_filled, label = "Listen Now", route = "home")
+    object Browse : Routes(icon = R.drawable.ic_view_grid, label = "Browse", route = "browse")
     object Search : Routes(icon = R.drawable.ic_search_big, label = "Search", route = "search")
     object Library : Routes(icon = R.drawable.ic_library_big, label = "Library", route = "library")
     object Album : Routes(0, "Album", "album")

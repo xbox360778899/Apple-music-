@@ -144,7 +144,14 @@ class SearchViewModel @Inject constructor(
                     currentSongState.registerForPlayback(mapped)
                     publish(Response.Success(SearchResults(songs = mapped)))
                 } else {
-                    publish(result)
+                    // Safety net when YouTube search is momentarily throttled: search iTunes catalog (plays via YouTube/FLAC).
+                    val catalogHits = com.music.spotui.data.api.LiveCatalog.searchTracks(query)
+                    if (catalogHits.isNotEmpty()) {
+                        currentSongState.registerForPlayback(catalogHits)
+                        publish(Response.Success(SearchResults(songs = catalogHits)))
+                    } else {
+                        publish(result)
+                    }
                 }
             } else {
                 publish(result)

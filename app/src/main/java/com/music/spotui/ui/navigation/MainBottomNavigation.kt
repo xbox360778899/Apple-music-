@@ -61,17 +61,18 @@ fun MainBottomNavigation(
     val isDark = LocalAppleDark.current
     val navItems = listOf(
         Routes.Home,
-        Routes.Search,
+        Routes.Browse,
         Routes.Library,
+        Routes.Search,
     )
 
     val scrimColors = if (isDark) {
-        listOf(Color.Transparent, Color(0xD9000000), Color(0xF50A0A0C))
+        listOf(Color.Transparent, Color(0xCC000000), Color(0xF50A0A0C))
     } else {
-        listOf(Color.Transparent, Color(0xCCFFFFFF), Color(0xF5FFFFFF))
+        listOf(Color.Transparent, Color(0xB8FFFFFF), Color(0xF2FFFFFF))
     }
-    val barBg = if (isDark) Color(0xEB18181A) else Color(0xF5FFFFFF)
-    val barBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+    val barBg = if (isDark) Color(0xE01C1C1E) else Color(0xEBFFFFFF)
+    val barBorder = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.08f)
     val unselectedTint = if (isDark) Color(0xFF98989F) else Color(0xFF6E6E73)
 
     AnimatedVisibility(

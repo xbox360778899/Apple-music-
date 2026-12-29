@@ -217,7 +217,7 @@ fun LibraryScreen(navController: NavController) {
                     .size(36.dp)
                     .clip(CircleShape)
                     .background(Color(appleAccount.avatarColorHex))
-                    .clickable { showAccount = true },
+                    .clickable { navController.navigate(Routes.Profile.route) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -353,73 +353,85 @@ fun SumUpLibraryScreen(
     val bg = MaterialTheme.colorScheme.background
     val onBg = MaterialTheme.colorScheme.onBackground
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val tileBg = MaterialTheme.colorScheme.surfaceVariant
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val isDark = LocalAppleDark.current
+    val groupBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val context = LocalContext.current
+    val historyCount = remember { com.music.spotui.data.preferences.getListeningHistory(context).size }
+    val localCount = remember { com.music.spotui.data.preferences.getLocalTracks(context).size }
+    val downloadedCount = remember { com.music.spotui.data.preferences.getDownloadedSongs(context).size }
+    val likedCount = remember { com.music.spotui.data.preferences.getLikedSongIds(context).size }
+    val playlistCount = entries.count { it.isPlaylist && it.spotifyId != Api.HomeCache.LIKED_SONGS_ID && it.spotifyId != Api.HomeCache.DOWNLOADS_ID }
 
     LazyColumn(
-        contentPadding = PaddingValues(top = 10.dp, bottom = 130.dp),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 140.dp),
         modifier = Modifier
             .fillMaxSize()
             .padding(padding)
             .background(bg)
     ) {
-        // Listening history & stats entry.
+        // Authentic Apple Music grouped navigation card
         item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp, 6.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { navController.navigate(Routes.History.route) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(groupBg),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(55.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(AppPalette),
+                LibraryQuickRow(
+                    label = "Listening History",
+                    count = "$historyCount",
+                    iconVector = Icons.Default.DateRange,
+                    onBg = onBg,
+                    secondary = secondary,
+                ) { navController.navigate(Routes.History.route) }
+                HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                LibraryQuickRow(
+                    label = "Local Files",
+                    count = "$localCount",
+                    iconRes = R.drawable.ic_library_big,
+                    onBg = onBg,
+                    secondary = secondary,
+                ) { navController.navigate(Routes.LocalFiles.route) }
+                HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                LibraryQuickRow(
+                    label = "Downloaded (FLAC)",
+                    count = "$downloadedCount",
+                    iconRes = R.drawable.ic_download,
+                    onBg = onBg,
+                    secondary = secondary,
+                ) { navController.navigate(Routes.Downloads.route) }
+                HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                LibraryQuickRow(
+                    label = "Liked Songs",
+                    count = "$likedCount",
+                    iconRes = R.drawable.ic_h_outline,
+                    onBg = onBg,
+                    secondary = secondary,
+                ) { navController.navigate(Routes.Liked.route) }
+                HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                LibraryQuickRow(
+                    label = "Playlists",
+                    count = "$playlistCount",
+                    iconRes = R.drawable.ic_view_list,
+                    onBg = onBg,
+                    secondary = secondary,
                 ) {
-                    Icon(Icons.Default.DateRange, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
-                }
-                Column(modifier = Modifier.padding(start = 12.dp)) {
-                    Text(text = "Listening history", color = onBg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(text = "Your plays and stats", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    entries.firstOrNull { it.isPlaylist && it.spotifyId != Api.HomeCache.LIKED_SONGS_ID && it.spotifyId != Api.HomeCache.DOWNLOADS_ID }
+                        ?.let { openLibraryEntry(it, navController) }
                 }
             }
         }
-        // Local files (imported device audio) entry.
-        item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp, 6.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { navController.navigate(Routes.LocalFiles.route) }
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(55.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(tileBg),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_library_big),
-                        contentDescription = null,
-                        tint = AppPalette,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-                Column(modifier = Modifier.padding(start = 12.dp)) {
-                    Text(text = "Local files", color = onBg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(text = "Music imported from this device", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
+        if (entries.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Recently Added",
+                    color = onBg,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp),
+                )
             }
         }
         items(entries) { entry ->
@@ -894,6 +906,62 @@ private fun AccountGroupedRow(
             contentDescription = null,
             tint = chevronTint,
             modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun LibraryQuickRow(
+    label: String,
+    count: String,
+    iconRes: Int? = null,
+    iconVector: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onBg: Color,
+    secondary: Color,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+    ) {
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = AppPalette,
+                modifier = Modifier.size(22.dp),
+            )
+        } else if (iconVector != null) {
+            Icon(
+                imageVector = iconVector,
+                contentDescription = null,
+                tint = AppPalette,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Text(
+            text = label,
+            color = onBg,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = count,
+            color = secondary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(end = 6.dp),
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = secondary.copy(alpha = 0.55f),
+            modifier = Modifier.size(18.dp),
         )
     }
 }

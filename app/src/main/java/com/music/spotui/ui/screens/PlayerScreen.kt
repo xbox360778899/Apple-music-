@@ -72,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -297,16 +298,36 @@ fun PlayerScreen(navController: NavController) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        dominentColor.copy(alpha = 0.92f),
-                        dominentColor.copy(alpha = 0.48f),
-                        Color(0xFF0A0A0C),
-                    ),
-                )
-            )
+            .background(Color(0xFF0A0A0C))
     ) {
+        if (songCoverUri.isNotBlank()) {
+            GlideImage(
+                model = songCoverUri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                            Modifier.blur(65.dp)
+                        } else Modifier
+                    )
+                    .alpha(0.55f),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            dominentColor.copy(alpha = 0.72f),
+                            dominentColor.copy(alpha = 0.50f),
+                            Color(0xDF0A0A0C),
+                        ),
+                    )
+                )
+        )
         if (canvasUrl != null) {
             // Spotify Canvas: the looping video fills the whole now-playing screen
             // edge-to-edge behind the controls (the "immersive" treatment), with a

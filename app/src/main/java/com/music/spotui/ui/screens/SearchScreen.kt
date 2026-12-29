@@ -150,7 +150,7 @@ fun SumUpSearchScreen(
 
     ){
         item{
-            SearchTopBar()
+            SearchTopBar(navController)
         }
         stickyHeader {
             SearchStickyBar(
@@ -735,9 +735,11 @@ private fun BrowseCategoryTile(
 }
 
 @Composable
-fun SearchTopBar() {
+fun SearchTopBar(navController: NavController) {
+    val context = LocalContext.current
+    val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
     Row(
-        horizontalArrangement = Arrangement.Start,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
@@ -750,6 +752,24 @@ fun SearchTopBar() {
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp,
         )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(Color(appleAccount.avatarColorHex))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { navController.navigate(Routes.Profile.route) },
+        ) {
+            Text(
+                text = appleAccount.initial,
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 
