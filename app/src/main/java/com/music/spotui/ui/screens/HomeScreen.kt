@@ -180,6 +180,7 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel) {
  * or no cloud home feed is available. Uses real local Listening History, Local
  * Playlists, and imported Local Files — playback routes through innertube/YouTube.
  */
+@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun LocalListenNowScreen(navController: NavController, accountName: String) {
     val context = LocalContext.current
@@ -1087,7 +1088,6 @@ fun ImageCard(
         Spacer(modifier = Modifier.height(100.dp))
     }
 }
-
 
 
 
