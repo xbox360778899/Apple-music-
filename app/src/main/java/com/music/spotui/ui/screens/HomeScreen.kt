@@ -104,33 +104,29 @@ fun HomeScreen(navController: NavController){
         val albumsList = (albums as? Response.Success)?.data.orEmpty()
         val artistsList = (artists as? Response.Success)?.data.orEmpty()
 
+        val context = LocalContext.current
+        val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
+        val hasSpotifySession = remember { com.music.spotui.data.api.SpotifySession.spDc(context).isNotBlank() }
+
         when {
-            // Preferred: the real personalized Spotify home feed.
+            // Preferred: the real personalized Spotify home feed (when connected).
             feed != null && feed.sections.isNotEmpty() -> {
                 HomeFeedContent(navController, feed)
             }
 
-            // Still resolving the real personalized home feed. Show the loader even
-            // if the new-releases/artists fallbacks already arrived from cache —
-            // otherwise the old "Sum up" layout flashes for a beat before the real
-            // Spotify-style feed swaps in.
-            home is Response.Loading -> {
+            // Still resolving the home feed while Spotify is linked.
+            hasSpotifySession && home is Response.Loading -> {
                 Loader()
             }
 
-            // Fallback: home feed errored but new-releases / artists came through.
+            // Fallback: albums/artists came through.
             albumsList.isNotEmpty() || artistsList.isNotEmpty() -> {
                 SumUpHomeScreen(navController = navController, albums = albumsList, artists = artistsList)
             }
 
+            // Local-first Apple Music Listen Now: driven by Listening History, Local Playlists & Local Files.
             else -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Couldn't load music.\nCheck your connection and try again.",
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                LocalListenNowScreen(navController = navController, accountName = appleAccount.name)
             }
         }
     }
@@ -150,11 +146,6 @@ private fun onHomeItemClick(navController: NavController, item: HomeItem) {
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun HomeFeedContent(navController: NavController, feed: HomeFeedModel) {
-    // Mirror open.spotify.com exactly: sections render in the order the feed
-    // returns them. The 2-column "shortcuts" grid is only used for the UNTITLED
-    // section the web home starts with — if the feed leads with a titled section
-    // ("Jump back in", "Made For …"), it renders as a titled carousel first,
-    // not force-squeezed into the grid.
     val sections = feed.sections
     val gridSection = sections.firstOrNull()?.takeIf { it.title.isBlank() }
     val carousels = if (gridSection != null) sections.drop(1) else sections
@@ -168,12 +159,14 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel) {
         item {
             HomeHeaderRow(navController)
         }
+        item {
+            AppleLocalHistoryStrip(navController)
+        }
         gridSection?.let { section ->
             item {
                 HomeShortcutGrid(navController, section.items.take(8))
             }
         }
-        // Like Spotify's Home in December: "Your 2026 Wrapped" under the shortcuts.
         if (isWrappedSeason()) item { WrappedHomeSection(navController) }
         items(carousels.size) { i ->
             HomeFeedSection(navController, carousels[i])
@@ -181,18 +174,257 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel) {
     }
 }
 
-/** Apple Music-style top header: bold "Listen Now" title, update pill + profile avatar,
- *  and scrollable quick-access chips below (existing routes preserved). */
+/**
+ * Local-first Apple Music Listen Now view shown whenever Spotify isn't connected
+ * or no cloud home feed is available. Uses real local Listening History, Local
+ * Playlists, and imported Local Files — playback routes through innertube/YouTube.
+ */
+@Composable
+private fun LocalListenNowScreen(navController: NavController, accountName: String) {
+    val context = LocalContext.current
+    val playerViewModel: com.music.spotui.ui.viewmodel.PlayerViewModel = hiltViewModel()
+    val history = remember { com.music.spotui.data.preferences.getListeningHistory(context) }
+    val localPlaylists = com.music.spotui.data.preferences.LocalPlaylistsStore.getAll(context)
+    val localTracks = remember { com.music.spotui.data.preferences.getLocalTracks(context) }
+
+    val distinctHistory = remember(history) {
+        history.distinctBy { "${it.title.lowercase()}|${it.singer.lowercase()}" }
+    }
+    val topPickSongs = remember(history) {
+        history.groupingBy { "${it.title.lowercase()}|${it.singer.lowercase()}" }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .mapNotNull { entry -> distinctHistory.firstOrNull { "${it.title.lowercase()}|${it.singer.lowercase()}" == entry.key } }
+            .take(12)
+    }
+
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardBg = MaterialTheme.colorScheme.surfaceVariant
+
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = 130.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        item {
+            HomeHeaderRow(navController)
+        }
+
+        if (isWrappedSeason()) {
+            item { WrappedHomeSection(navController) }
+        }
+
+        // Recently Played (from local listening history)
+        if (distinctHistory.isNotEmpty()) {
+            item {
+                AppleSectionHeader(title = "Recently Played")
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    val items = distinctHistory.take(15)
+                    val songsList = items.map { h ->
+                        com.music.spotui.data.entity.SongsModel(
+                            id = h.songId,
+                            title = h.title,
+                            album = h.album,
+                            singer = h.singer,
+                            coverUri = h.image,
+                            url = com.music.spotui.di.SongPlayer.buildSpotifyPlayQuery("", h.title, h.singer),
+                        )
+                    }
+                    items(items.size) { i ->
+                        val entry = items[i]
+                        AppleArtworkCard(
+                            imageUrl = entry.image,
+                            title = entry.title,
+                            subtitle = entry.singer,
+                            size = 162.dp,
+                            onClick = { playerViewModel.playSongAt(songsList, i, context) },
+                        )
+                    }
+                }
+            }
+        }
+
+        // Top Picks (most played tracks from history)
+        if (topPickSongs.isNotEmpty()) {
+            item {
+                AppleSectionHeader(title = "Top Picks")
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    val songsList = topPickSongs.map { h ->
+                        com.music.spotui.data.entity.SongsModel(
+                            id = h.songId,
+                            title = h.title,
+                            album = h.album,
+                            singer = h.singer,
+                            coverUri = h.image,
+                            url = com.music.spotui.di.SongPlayer.buildSpotifyPlayQuery("", h.title, h.singer),
+                        )
+                    }
+                    items(topPickSongs.size) { i ->
+                        val entry = topPickSongs[i]
+                        AppleArtworkCard(
+                            imageUrl = entry.image,
+                            title = entry.title,
+                            subtitle = entry.singer,
+                            size = 170.dp,
+                            onClick = { playerViewModel.playSongAt(songsList, i, context) },
+                        )
+                    }
+                }
+            }
+        }
+
+        // Made For You (local playlists + personal mixes)
+        item {
+            AppleSectionHeader(
+                title = if (accountName.isNotBlank()) "Made For ${accountName.substringBefore(" ")}" else "Made For You"
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                items(localPlaylists.size) { i ->
+                    val pl = localPlaylists[i]
+                    AppleArtworkCard(
+                        imageUrl = pl.coverUri.ifBlank { pl.tracks.firstOrNull()?.coverUri.orEmpty() },
+                        title = pl.name,
+                        subtitle = "${pl.tracks.size} ${if (pl.tracks.size == 1) "song" else "songs"}",
+                        size = 166.dp,
+                        onClick = { navController.navigate(playlistRoute(pl.id, pl.name)) },
+                    )
+                }
+                item {
+                    AppleArtworkCard(
+                        imageUrl = distinctHistory.firstOrNull()?.image.orEmpty(),
+                        title = "Heavy Rotation",
+                        subtitle = if (history.isEmpty()) "Starts as you listen" else "${history.size} plays logged",
+                        size = 166.dp,
+                        onClick = { navController.navigate(Routes.History.route) },
+                    )
+                }
+                item {
+                    AppleArtworkCard(
+                        imageUrl = localTracks.firstOrNull()?.coverUri.orEmpty(),
+                        title = "Local Lossless",
+                        subtitle = if (localTracks.isEmpty()) "Import device audio" else "${localTracks.size} offline songs",
+                        size = 166.dp,
+                        onClick = { navController.navigate(Routes.LocalFiles.route) },
+                    )
+                }
+            }
+        }
+
+        // Helpful CTA when brand new with empty history
+        if (history.isEmpty() && localPlaylists.isEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 22.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(cardBg)
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.Start,
+                ) {
+                    Text(
+                        text = "Start Listening",
+                        color = onBg,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Search any song to stream instantly via YouTube / InnerTube. Everything you play appears in Recently Played and Top Picks here.",
+                        color = secondary,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(AppPalette)
+                                .clickable { navController.navigate(Routes.Search.route) }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                            Text("Search Music", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.background)
+                                .clickable { navController.navigate(Routes.Library.route) }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                            Text("Open Library", color = onBg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Compact local Recently Played carousel shown at the top of Listen Now even with cloud feeds. */
+@Composable
+private fun AppleLocalHistoryStrip(navController: NavController) {
+    val context = LocalContext.current
+    val playerViewModel: com.music.spotui.ui.viewmodel.PlayerViewModel = hiltViewModel()
+    val history = remember { com.music.spotui.data.preferences.getListeningHistory(context) }
+    val distinct = remember(history) {
+        history.distinctBy { "${it.title.lowercase()}|${it.singer.lowercase()}" }.take(10)
+    }
+    if (distinct.isEmpty()) return
+
+    val songsList = remember(distinct) {
+        distinct.map { h ->
+            com.music.spotui.data.entity.SongsModel(
+                id = h.songId,
+                title = h.title,
+                album = h.album,
+                singer = h.singer,
+                coverUri = h.image,
+                url = com.music.spotui.di.SongPlayer.buildSpotifyPlayQuery("", h.title, h.singer),
+            )
+        }
+    }
+
+    AppleSectionHeader(title = "Recently Played")
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        items(distinct.size) { i ->
+            val entry = distinct[i]
+            AppleArtworkCard(
+                imageUrl = entry.image,
+                title = entry.title,
+                subtitle = entry.singer,
+                size = 140.dp,
+                onClick = { playerViewModel.playSongAt(songsList, i, context) },
+            )
+        }
+    }
+}
+
+/** Apple Music-style top header: bold "Listen Now" title, update pill + Apple ID profile avatar,
+ *  and scrollable quick-access chips below. */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun HomeHeaderRow(navController: NavController) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        com.music.spotui.data.api.ProfileCache.ensure(context)
-    }
-    val avatarUrl = com.music.spotui.data.api.ProfileCache.imageUrl
-    val initial = com.music.spotui.data.api.ProfileCache.name
-        ?.trim()?.firstOrNull()?.uppercase() ?: "A"
+    val context = LocalContext.current
+    val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
+    val initial = appleAccount.initial
+    val avatarColor = Color(appleAccount.avatarColorHex)
 
     Column(
         modifier = Modifier
@@ -223,27 +455,18 @@ private fun HomeHeaderRow(navController: NavController) {
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(AppPalette.copy(alpha = 0.16f))
+                        .background(avatarColor)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                        ) { navController.navigate(Routes.Settings.route) },
+                        ) { navController.navigate(Routes.Profile.route) },
                 ) {
-                    if (avatarUrl != null) {
-                        GlideImage(
-                            model = avatarUrl,
-                            contentScale = ContentScale.Crop,
-                            contentDescription = "Profile",
-                            modifier = Modifier.size(36.dp),
-                        )
-                    } else {
-                        Text(
-                            text = initial,
-                            color = AppPalette,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    Text(
+                        text = initial,
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
         }

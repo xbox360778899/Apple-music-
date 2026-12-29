@@ -56,6 +56,25 @@ class PlaylistViewModel @Inject constructor(
     private var playlistKey: String? = null
 
     fun loadPlaylist(playlistId: String) {
+        if (com.music.spotui.data.preferences.isLocalPlaylistId(playlistId)) {
+            playlistKey = playlistId
+            val local = com.music.spotui.data.preferences.LocalPlaylistsStore.getById(appContext, playlistId)
+            val meta = AlbumsModel(
+                id = playlistId.hashCode() and 0x7fffffff,
+                artists = "Apple Music",
+                coverUri = local?.coverUri.orEmpty().ifBlank { local?.tracks?.firstOrNull()?.coverUri.orEmpty() },
+                name = local?.name ?: "Playlist",
+                time = local?.tracks?.size?.let { "$it ${if (it == 1) "song" else "songs"}" }.orEmpty(),
+            )
+            _playlist.value = Response.Success(meta)
+            val tracks = local?.tracks.orEmpty()
+            _songs.value = Response.Success(tracks)
+            if (tracks.isNotEmpty()) {
+                currentSongState.registerForPlayback(tracks)
+                com.music.spotui.di.SongPlayer.warmMatches(tracks.map { s -> s.url }, appContext, first = true)
+            }
+            return
+        }
         if (playlistKey == playlistId) return
         playlistKey = playlistId
         viewModelScope.launch(Dispatchers.IO) {

@@ -202,9 +202,10 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                             )
                         }
                         if (playlist.artists.isNotBlank()) {
+                            val displayOwner = if (playlist.artists.equals("Spotify", ignoreCase = true)) "Apple Music" else playlist.artists
                             Text(
                                 modifier = Modifier.padding(20.dp, 4.dp, 0.dp, 0.dp),
-                                text = "Playlist • ${playlist.artists}",
+                                text = "Playlist • $displayOwner",
                                 color = Color.White,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium

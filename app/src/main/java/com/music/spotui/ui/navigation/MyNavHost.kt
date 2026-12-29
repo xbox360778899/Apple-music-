@@ -12,6 +12,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import com.music.spotui.data.api.SpotifySession
+import com.music.spotui.data.preferences.AppleAccountStore
+import com.music.spotui.data.preferences.LocalPlaylistsStore
+import com.music.spotui.ui.screens.AppleLoginScreen
+import com.music.spotui.ui.screens.AppleProfileScreen
 import com.music.spotui.ui.screens.SpotifyLoginScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -58,14 +62,13 @@ fun MyNavHost(
 //    player = ExoPlayer.Builder(context).build()
 
     val context = LocalContext.current
-    // First launch (no Spotify session) lands on the login screen.
-    val startDestination = when {
-        SpotifySession.spDc(context).isBlank() -> Routes.Login.route
-        com.music.spotui.data.preferences.getPrimaryMusicSource(context) == null -> Routes.MusicSource.route
-        com.music.spotui.data.preferences.getPrimaryMusicSource(context) ==
-            com.music.spotui.data.preferences.MusicSource.YOUTUBE_MUSIC &&
-            !com.music.spotui.data.preferences.isYoutubeLoggedIn(context) -> Routes.MusicSource.route
-        else -> Routes.Home.route
+    AppleAccountStore.init(context)
+    LocalPlaylistsStore.getAll(context)
+    // First launch lands on the local Apple ID screen — no mandatory Spotify OAuth required.
+    val startDestination = if (!AppleAccountStore.isSignedIn(context)) {
+        Routes.AppleLogin.route
+    } else {
+        Routes.Home.route
     }
 
     // Restore the last session: put the track back into the mini player (paused)
@@ -90,6 +93,20 @@ fun MyNavHost(
         popEnterTransition = { fadeIn(animationSpec = tween(150)) },
         popExitTransition = { fadeOut(animationSpec = tween(150)) },
     ){
+        composable(Routes.AppleLogin.route){
+            LaunchedEffect(Unit) {
+                bottomBarState.value = false
+                bottomBarPlayerState.value = false
+            }
+            AppleLoginScreen(navHostController)
+        }
+        composable(Routes.Profile.route){
+            LaunchedEffect(playerState) {
+                bottomBarState.value = false
+                bottomBarPlayerState.value = playerState != ""
+            }
+            AppleProfileScreen(navHostController)
+        }
         composable(Routes.Login.route){
             LaunchedEffect(Unit) {
                 bottomBarState.value = false

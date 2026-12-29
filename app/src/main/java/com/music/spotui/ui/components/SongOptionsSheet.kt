@@ -140,11 +140,74 @@ fun SongOptionsSheet(
                 playerViewModel.addToQueue(song)
                 onDismiss()
             }
+            var showLocalPicker by remember { mutableStateOf(false) }
+            if (showLocalPicker) {
+                val localLists = com.music.spotui.data.preferences.LocalPlaylistsStore.getAll(context)
+                var newPlaylistName by remember { mutableStateOf("") }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showLocalPicker = false },
+                    title = { Text("Add to Playlist", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column {
+                            if (localLists.isEmpty()) {
+                                Text("No playlists yet. Create one below.", fontSize = 13.sp, color = Color.Gray)
+                                Spacer(modifier = Modifier.width(4.dp))
+                            } else {
+                                localLists.forEach { pl ->
+                                    Text(
+                                        text = "${pl.name} (${pl.tracks.size})",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                com.music.spotui.data.preferences.LocalPlaylistsStore.addTrack(context, pl.id, song)
+                                                android.widget.Toast.makeText(context, "Added to ${pl.name}", android.widget.Toast.LENGTH_SHORT).show()
+                                                showLocalPicker = false
+                                                onDismiss()
+                                            }
+                                            .padding(vertical = 10.dp),
+                                    )
+                                }
+                                HorizontalDivider(color = Color.Gray.copy(alpha = 0.25f))
+                            }
+                            Spacer(modifier = Modifier.width(4.dp))
+                            androidx.compose.material3.OutlinedTextField(
+                                value = newPlaylistName,
+                                onValueChange = { newPlaylistName = it },
+                                label = { Text("New playlist") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            onClick = {
+                                if (newPlaylistName.isNotBlank()) {
+                                    val created = com.music.spotui.data.preferences.LocalPlaylistsStore.create(context, newPlaylistName)
+                                    com.music.spotui.data.preferences.LocalPlaylistsStore.addTrack(context, created.id, song)
+                                    android.widget.Toast.makeText(context, "Added to ${created.name}", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                                showLocalPicker = false
+                                onDismiss()
+                            },
+                        ) { Text("Create & Add") }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { showLocalPicker = false }) { Text("Cancel") }
+                    },
+                )
+            }
             SongMenuRow(
                 Icons.Default.Add, "Add to playlist",
-                enabled = song.spotifyTrackId.isNotBlank(), trailingArrow = true,
+                enabled = true, trailingArrow = true,
             ) {
-                showSavedIn = true
+                if (song.spotifyTrackId.isNotBlank()) {
+                    showSavedIn = true
+                } else {
+                    showLocalPicker = true
+                }
             }
             SongMenuRow(
                 icon = if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,

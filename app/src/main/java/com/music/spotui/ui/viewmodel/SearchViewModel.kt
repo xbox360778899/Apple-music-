@@ -89,37 +89,66 @@ class SearchViewModel @Inject constructor(
             delay(150) // short debounce for snappy real-time results
             val t0 = System.currentTimeMillis()
             if (query.isNotBlank()) publish(Response.Loading())
-            // Step 1: Spotify and YouTube Music search the same text at the same time.
-            val ytHits = if (query.isNotBlank() && SongPlayer.searchMatchingOn()) async {
+            // Step 1: YouTube Music searches immediately (works with or without Spotify login).
+            val ytHits = if (query.isNotBlank()) async {
                 com.metrolist.innertube.YouTube.search(query, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG)
                     .getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.SongItem>().orEmpty()
                     .also { android.util.Log.d(TAG, "'$query': YouTube ${it.size} hits in ${System.currentTimeMillis() - t0} ms") }
             } else null
-            val result = repository.searchEverything(query).first { it !is Response.Loading }
-            android.util.Log.d(TAG, "'$query': Spotify in ${System.currentTimeMillis() - t0} ms")
+            val hasSpotifySession = com.music.spotui.data.api.SpotifySession.spDc(appContext).isNotBlank()
+            val result = if (hasSpotifySession) {
+                repository.searchEverything(query).first { it !is Response.Loading }
+            } else {
+                Response.Success(SearchResults())
+            }
+            android.util.Log.d(TAG, "'$query': Spotify in ${System.currentTimeMillis() - t0} ms (session=$hasSpotifySession)")
             val songs = (result as? Response.Success)?.data?.songs.orEmpty()
             // Step 2: match them. Step 3: get the top streams ready. Step 4: show.
-            // The list stays on the loading rows till then, so the first tap plays at once.
             var matchedNow = false
             if (songs.isNotEmpty()) {
-                // Durations, explicit flags and metadata, so matching and the early resolve score as a tap would.
                 currentSongState.registerForPlayback(songs)
                 ytHits?.let { yt ->
-                    // Only a stuck YouTube search gets past this; normally the match comes first.
-                    withTimeoutOrNull(YT_WAIT_MS) { yt.await() }?.let {
-                        SongPlayer.matchSearchResults(songs, it, appContext)
-                        matchedNow = true
+                    if (SongPlayer.searchMatchingOn()) {
+                        withTimeoutOrNull(YT_WAIT_MS) { yt.await() }?.let {
+                            SongPlayer.matchSearchResults(songs, it, appContext)
+                            matchedNow = true
+                        }
                     }
                 }
                 android.util.Log.d(TAG, "'$query': ${if (matchedNow) "matched" else "not matched yet"} at ${System.currentTimeMillis() - t0} ms")
                 val prefetch = async { SongPlayer.prefetchSearch(songs.take(3), appContext) }
-                // A slow source doesn't hold the list back for long; the prefetch carries on after.
                 val ready = withTimeoutOrNull(PREFETCH_WAIT_MS) { prefetch.await() } != null
                 android.util.Log.d(TAG, "'$query': streams ${if (ready) "ready" else "still loading"}, showing at ${System.currentTimeMillis() - t0} ms")
+                publish(result)
+                if (!matchedNow && SongPlayer.searchMatchingOn()) {
+                    ytHits?.let { SongPlayer.matchSearchResults(songs, it.await(), appContext) }
+                }
+            } else if (query.isNotBlank()) {
+                // No Spotify session or Spotify returned empty: serve live YouTube/InnerTube results directly.
+                val ytList = withTimeoutOrNull(YT_WAIT_MS) { ytHits?.await() }.orEmpty()
+                if (ytList.isNotEmpty()) {
+                    val mapped = ytList.map { item ->
+                        val artistText = item.artists.joinToString(", ") { it.name }
+                        SongsModel(
+                            id = item.id.hashCode() and 0x7fffffff,
+                            title = item.title,
+                            album = item.album?.name.orEmpty(),
+                            singer = artistText,
+                            coverUri = item.thumbnail,
+                            url = item.id,
+                            spotifyTrackId = "",
+                            explicit = item.explicit,
+                            durationMs = (item.duration ?: 0) * 1000,
+                        )
+                    }
+                    currentSongState.registerForPlayback(mapped)
+                    publish(Response.Success(SearchResults(songs = mapped)))
+                } else {
+                    publish(result)
+                }
+            } else {
+                publish(result)
             }
-            publish(result)
-            // YouTube was stuck past the timeout: match once it's in.
-            if (songs.isNotEmpty() && !matchedNow) ytHits?.let { SongPlayer.matchSearchResults(songs, it.await(), appContext) }
         }
     }
 

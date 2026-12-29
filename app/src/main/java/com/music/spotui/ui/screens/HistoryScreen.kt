@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,8 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +46,7 @@ import com.music.spotui.data.preferences.HistoryEntry
 import com.music.spotui.data.preferences.clearListeningHistory
 import com.music.spotui.data.preferences.getListeningHistory
 import com.music.spotui.data.preferences.removeListeningHistory
-import com.music.spotui.ui.theme.AppBackground
+import com.music.spotui.ui.theme.AppPalette
 import java.text.DateFormat
 import java.util.Date
 
@@ -60,6 +59,11 @@ import java.util.Date
 fun HistoryScreen(navController: NavController) {
     val context = LocalContext.current
     var history by remember { mutableStateOf(getListeningHistory(context)) }
+
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardBg = MaterialTheme.colorScheme.surfaceVariant
 
     val topArtists = remember(history) {
         history.groupingBy { it.singer.substringBefore(",").trim() }
@@ -75,12 +79,12 @@ fun HistoryScreen(navController: NavController) {
             .take(5)
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Surface(color = bg, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 130.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(AppBackground.toArgb()))
+                .background(bg)
                 .statusBarsPadding()
         ) {
             item {
@@ -94,8 +98,8 @@ fun HistoryScreen(navController: NavController) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "",
-                            tint = Color.White,
+                            contentDescription = "Back",
+                            tint = AppPalette,
                             modifier = Modifier
                                 .size(26.dp)
                                 .clickable(
@@ -104,12 +108,12 @@ fun HistoryScreen(navController: NavController) {
                                 ) { navController.navigateUp() },
                         )
                         Spacer(Modifier.width(16.dp))
-                        Text("Listening history", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("Listening History", color = onBg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
                     if (history.isNotEmpty()) {
                         Text(
                             "Clear all",
-                            color = Color(0xFF98989F),
+                            color = AppPalette,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable(
@@ -128,7 +132,7 @@ fun HistoryScreen(navController: NavController) {
                 item {
                     Text(
                         "Nothing here yet — play something!",
-                        color = Color.Gray,
+                        color = secondary,
                         fontSize = 14.sp,
                         modifier = Modifier.padding(16.dp, 32.dp),
                     )
@@ -136,28 +140,35 @@ fun HistoryScreen(navController: NavController) {
             } else {
                 // ── Stats ──
                 item {
-                    Column(modifier = Modifier.padding(16.dp, 8.dp)) {
-                        Text("Stats", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(6.dp))
-                        Text("${history.size} plays logged", color = Color.Gray, fontSize = 13.sp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(cardBg)
+                            .padding(16.dp),
+                    ) {
+                        Text("Stats", color = onBg, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Text("${history.size} plays logged on this device", color = secondary, fontSize = 13.sp)
                         Spacer(Modifier.height(10.dp))
                         if (topArtists.isNotEmpty()) {
-                            Text("Top artists", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Top artists", color = onBg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             topArtists.forEachIndexed { i, e ->
                                 Text(
                                     "${i + 1}. ${e.key} — ${e.value} plays",
-                                    color = Color(0xFF98989F), fontSize = 13.sp,
+                                    color = secondary, fontSize = 13.sp,
                                     modifier = Modifier.padding(top = 3.dp),
                                 )
                             }
                             Spacer(Modifier.height(10.dp))
                         }
                         if (topTracks.isNotEmpty()) {
-                            Text("Top tracks", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Top tracks", color = onBg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             topTracks.forEachIndexed { i, e ->
                                 Text(
                                     "${i + 1}. ${e.key} — ${e.value} plays",
-                                    color = Color(0xFF98989F), fontSize = 13.sp, maxLines = 1,
+                                    color = secondary, fontSize = 13.sp, maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(top = 3.dp),
                                 )
@@ -167,9 +178,9 @@ fun HistoryScreen(navController: NavController) {
                 }
                 item {
                     Text(
-                        "History",
-                        color = Color.White,
-                        fontSize = 17.sp,
+                        "Recently Played",
+                        color = onBg,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(16.dp, 14.dp, 16.dp, 4.dp),
                     )
@@ -190,6 +201,9 @@ fun HistoryScreen(navController: NavController) {
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun HistoryRow(entry: HistoryEntry, onRemove: () -> Unit) {
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -198,7 +212,7 @@ private fun HistoryRow(entry: HistoryEntry, onRemove: () -> Unit) {
     ) {
         GlideImage(
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(RoundedCornerShape(10.dp)),
             model = entry.image,
             contentScale = ContentScale.Crop,
@@ -209,18 +223,18 @@ private fun HistoryRow(entry: HistoryEntry, onRemove: () -> Unit) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 10.dp, end = 8.dp),
+                .padding(start = 12.dp, end = 8.dp),
         ) {
-            Text(entry.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.title, color = onBg, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 "${entry.singer} • ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(entry.ts))}",
-                color = Color.Gray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         Icon(
             imageVector = Icons.Default.Close,
             contentDescription = "Remove",
-            tint = Color(0xFF98989F),
+            tint = secondary,
             modifier = Modifier
                 .size(18.dp)
                 .clickable(

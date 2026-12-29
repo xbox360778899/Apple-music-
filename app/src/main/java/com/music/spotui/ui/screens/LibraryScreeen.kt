@@ -30,17 +30,21 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -94,7 +98,10 @@ fun LibraryScreen(navController: NavController) {
     val entries by libraryViewModel.entries.collectAsState()
     val account by libraryViewModel.account.collectAsState()
     var showAccount by remember { mutableStateOf(false) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
+    val localPlaylists = com.music.spotui.data.preferences.LocalPlaylistsStore.getAll(context)
     // Spotify-style layout toggle: rows or a 3-column grid, persisted across runs.
     var gridView by remember { mutableStateOf(isLibraryGridView(context)) }
     var searchActive by remember { mutableStateOf(false) }
@@ -105,6 +112,50 @@ fun LibraryScreen(navController: NavController) {
             account = (account as? Response.Success)?.data ?: AccountModel(),
             navController = navController,
             onDismiss = { showAccount = false },
+        )
+    }
+
+    if (showCreatePlaylist) {
+        var newName by remember { mutableStateOf("") }
+        var newDesc by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showCreatePlaylist = false },
+            title = { Text("New Playlist", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it },
+                        label = { Text("Playlist name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = newDesc,
+                        onValueChange = { newDesc = it },
+                        label = { Text("Description (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        com.music.spotui.data.preferences.LocalPlaylistsStore.create(
+                            context = context,
+                            name = newName,
+                            description = newDesc,
+                        )
+                        showCreatePlaylist = false
+                    },
+                ) {
+                    Text("Create", color = AppPalette, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreatePlaylist = false }) { Text("Cancel") }
+            },
         )
     }
 
@@ -119,8 +170,7 @@ fun LibraryScreen(navController: NavController) {
             .background(bg)
             .statusBarsPadding()
     ) {
-        // Header: title + account avatar. Built by hand (rather than a fixed-height
-        // TopAppBar) so the title isn't clipped under the status bar.
+        // Header: title + new playlist + search + Apple ID avatar.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -134,6 +184,18 @@ fun LibraryScreen(navController: NavController) {
                 fontSize = 32.sp,
                 letterSpacing = (-0.8).sp,
                 modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "New playlist",
+                tint = AppPalette,
+                modifier = Modifier
+                    .padding(end = 12.dp)
+                    .size(25.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { showCreatePlaylist = true },
             )
             Icon(
                 imageVector = Icons.Default.Search,
@@ -154,21 +216,16 @@ fun LibraryScreen(navController: NavController) {
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(AppPalette.copy(alpha = 0.16f))
+                    .background(Color(appleAccount.avatarColorHex))
                     .clickable { showAccount = true },
                 contentAlignment = Alignment.Center,
             ) {
-                val avatar = (account as? Response.Success)?.data?.imageUrl.orEmpty()
-                if (avatar.isNotBlank()) {
-                    AccountAvatar(avatar, 36.dp)
-                } else {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = "Account",
-                        tint = AppPalette,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                Text(
+                    text = appleAccount.initial,
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
 
@@ -239,21 +296,33 @@ fun LibraryScreen(navController: NavController) {
         }
 
         val followedArtists by libraryViewModel.followedArtists.collectAsState()
-        when (entries) {
-            is Response.Loading -> LibrarySkeleton(PaddingValues(0.dp))
-            is Response.Success -> {
-                val allEntries = (entries as Response.Success).data
-                val filteredEntries = if (searchQuery.isBlank()) allEntries
-                    else allEntries.filter {
-                        it.name.contains(searchQuery, ignoreCase = true) ||
-                        it.subtitle.contains(searchQuery, ignoreCase = true)
-                    }
-                val filteredArtists = if (searchQuery.isBlank()) followedArtists
-                    else followedArtists.filter { it.name.contains(searchQuery, ignoreCase = true) }
-                if (gridView) LibraryGridScreen(PaddingValues(0.dp), filteredEntries, filteredArtists, navController)
-                else SumUpLibraryScreen(PaddingValues(0.dp), filteredEntries, filteredArtists, navController)
+        val localAsEntries = localPlaylists.map { pl ->
+            LibraryEntry(
+                spotifyId = pl.id,
+                name = pl.name,
+                subtitle = "Playlist • ${pl.tracks.size} ${if (pl.tracks.size == 1) "song" else "songs"}",
+                coverUri = pl.coverUri.ifBlank { pl.tracks.firstOrNull()?.coverUri.orEmpty() },
+                isPlaylist = true,
+                artists = "Apple Music",
+            )
+        }
+        val remoteEntries = (entries as? Response.Success)?.data.orEmpty()
+        val mergedEntries = (localAsEntries + remoteEntries).distinctBy { it.spotifyId }
+        val filteredEntries = if (searchQuery.isBlank()) mergedEntries
+            else mergedEntries.filter {
+                it.name.contains(searchQuery, ignoreCase = true) ||
+                    it.subtitle.contains(searchQuery, ignoreCase = true)
             }
-            else -> Box(modifier = Modifier.padding(20.dp, 100.dp)) { Snackbar(showMessage = "Couldn't load your library") }
+        val filteredArtists = if (searchQuery.isBlank()) followedArtists
+            else followedArtists.filter { it.name.contains(searchQuery, ignoreCase = true) }
+        val hasSpotifySession = remember { SpotifySession.spDc(context).isNotBlank() }
+
+        when {
+            entries is Response.Loading && mergedEntries.isEmpty() && hasSpotifySession -> {
+                LibrarySkeleton(PaddingValues(0.dp))
+            }
+            gridView -> LibraryGridScreen(PaddingValues(0.dp), filteredEntries, filteredArtists, navController)
+            else -> SumUpLibraryScreen(PaddingValues(0.dp), filteredEntries, filteredArtists, navController)
         }
     }
 }
@@ -634,47 +703,64 @@ private fun AccountSheet(
                 modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
             )
 
-            // Profile card
+            // Apple ID Profile card (opens full AppleProfileScreen)
+            val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
                     .background(cardBg)
+                    .clickable {
+                        onDismiss()
+                        navController.navigate(Routes.Profile.route)
+                    }
                     .padding(14.dp),
             ) {
                 Box(
                     modifier = Modifier
                         .size(54.dp)
                         .clip(CircleShape)
-                        .background(AppPalette.copy(alpha = 0.16f)),
+                        .background(Color(appleAccount.avatarColorHex)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (account.imageUrl.isNotBlank()) AccountAvatar(account.imageUrl, 54.dp)
-                    else Icon(Icons.Default.Person, contentDescription = null, tint = AppPalette, modifier = Modifier.size(28.dp))
+                    Text(
+                        text = appleAccount.initial,
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        account.name.ifBlank { "Apple Music User" },
+                        appleAccount.name.ifBlank { account.name.ifBlank { "Apple Music Listener" } },
                         color = onBg,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (account.email.isNotBlank()) {
-                        Text(account.email, color = secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (account.plan.isNotBlank()) {
-                        Text(
-                            account.plan.replaceFirstChar { it.uppercase() },
-                            color = AppPalette,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    Text(
+                        appleAccount.email.ifBlank { account.email.ifBlank { "listener@icloud.com" } },
+                        color = secondary,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        appleAccount.plan.ifBlank { "Apple Music Individual" },
+                        color = AppPalette,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = secondary.copy(alpha = 0.6f),
+                    modifier = Modifier.size(20.dp),
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -686,6 +772,15 @@ private fun AccountSheet(
                     .clip(RoundedCornerShape(14.dp))
                     .background(cardBg),
             ) {
+                AccountGroupedRow(
+                    label = "Apple ID & Devices",
+                    iconVector = Icons.Default.Person,
+                    onClick = {
+                        onDismiss()
+                        navController.navigate(Routes.Profile.route)
+                    },
+                )
+                HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
                 AccountGroupedRow(
                     label = "Settings",
                     iconRes = R.drawable.ic_settings,
@@ -732,10 +827,9 @@ private fun AccountSheet(
                     .clip(RoundedCornerShape(14.dp))
                     .background(cardBg)
                     .clickable {
-                        SpotifySession.setSpDc(context, "")
-                        Api.HomeCache.clear()
+                        com.music.spotui.data.preferences.AppleAccountStore.signOut(context)
                         onDismiss()
-                        navController.navigate(Routes.Login.route) {
+                        navController.navigate(Routes.AppleLogin.route) {
                             popUpTo(0) { inclusive = true }
                         }
                     }

@@ -22,6 +22,8 @@ sealed class Routes(
     object Downloads : Routes(0, "Downloads", "downloads")
     object Category : Routes(0, "Category", "category")
     object Login : Routes(0, "Login", "login")
+    object AppleLogin : Routes(0, "AppleLogin", "applelogin")
+    object Profile : Routes(0, "Profile", "profile")
     object Settings : Routes(0, "Settings", "settings")
     object History : Routes(0, "History", "history")
     object Wrapped : Routes(0, "Wrapped", "wrapped")

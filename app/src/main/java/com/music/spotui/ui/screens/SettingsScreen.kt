@@ -453,8 +453,51 @@ fun SettingsScreen(navController: NavController) {
 
             Spacer(Modifier.height(12.dp))
             SectionTitle("Account")
+            val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(cardBg)
+                    .clickable {
+                        navController.navigate(com.music.spotui.ui.navigation.Routes.Profile.route)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = appleAccount.name.ifBlank { "Apple ID Profile" },
+                        color = onBg,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = listOf(appleAccount.email.ifBlank { "Manage profile & devices" }, appleAccount.plan)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" • "),
+                        color = secondary,
+                        fontSize = 12.sp,
+                    )
+                }
+                Text("View", color = AppPalette, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
-                text = "Log out",
+                text = "Optional: Connect Spotify to import playlists",
+                color = AppPalette,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable {
+                        navController.navigate(com.music.spotui.ui.navigation.Routes.Login.route)
+                    }
+                    .padding(vertical = 12.dp),
+            )
+            Text(
+                text = "Sign out",
                 color = Color(0xFFFF3B30),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -462,9 +505,8 @@ fun SettingsScreen(navController: NavController) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .clickable {
-                        com.music.spotui.data.api.SpotifySession.setSpDc(context, "")
-                        com.music.spotui.data.api.Api.HomeCache.clear()
-                        navController.navigate(com.music.spotui.ui.navigation.Routes.Login.route) {
+                        com.music.spotui.data.preferences.AppleAccountStore.signOut(context)
+                        navController.navigate(com.music.spotui.ui.navigation.Routes.AppleLogin.route) {
                             popUpTo(0) { inclusive = true }
                         }
                     }

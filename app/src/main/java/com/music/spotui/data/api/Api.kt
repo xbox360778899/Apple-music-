@@ -213,7 +213,9 @@ class Api @Inject constructor(
         is SpotifyHomeFeedItem.Playlist -> HomeItem.Playlist(
             name = name,
             imageUrl = imageUrl ?: "",
-            subtitle = (madeForUsername ?: ownerName)?.let { "Playlist • $it" } ?: "Playlist",
+            subtitle = (madeForUsername ?: ownerName?.let {
+                if (it.equals("Spotify", ignoreCase = true)) "Apple Music" else it
+            })?.let { "Playlist • $it" } ?: "Playlist",
             id = id,
         )
     }
