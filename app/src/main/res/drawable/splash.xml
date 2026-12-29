@@ -1,31 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- spotui logo: green disc with a dark equalizer mark (login screen, fallbacks). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M54,54m-40,0a40,40 0,1 1,80 0a40,40 0,1 1,-80 0"
-        android:fillColor="#1ED760" />
-    <path
-        android:pathData="M40.5,48 L40.5,60"
-        android:strokeColor="#121212"
-        android:strokeWidth="7"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M50,39 L50,69"
-        android:strokeColor="#121212"
-        android:strokeWidth="7"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M59.5,44 L59.5,64"
-        android:strokeColor="#121212"
-        android:strokeWidth="7"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M69,49.5 L69,58.5"
-        android:strokeColor="#121212"
-        android:strokeWidth="7"
-        android:strokeLineCap="round" />
+    <path android:pathData="M34,14 L74,14 Q94,14 94,34 L94,74 Q94,94 74,94 L34,94 Q14,94 14,74 L14,34 Q14,14 34,14 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="14"
+                android:startY="14"
+                android:endX="94"
+                android:endY="94">
+                <item android:offset="0.0" android:color="#FFFF5C75" />
+                <item android:offset="0.55" android:color="#FFFA2D48" />
+                <item android:offset="1.0" android:color="#FFD7002A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFF" android:pathData="M44,36.5 L72,29.5 L72,38.5 L44,45.5 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M44,36.5 L49,36.5 L49,68 L44,68 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M67,31 L72,31 L72,62.5 L67,62.5 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M41.5,68 m-7.5,0 a7.5,7.5 0,1 1,15 0 a7.5,7.5 0,1 1,-15 0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M64.5,62.5 m-7.5,0 a7.5,7.5 0,1 1,15 0 a7.5,7.5 0,1 1,-15 0" />
 </vector>

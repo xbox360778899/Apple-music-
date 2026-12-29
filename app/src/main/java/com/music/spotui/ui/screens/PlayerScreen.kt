@@ -299,8 +299,11 @@ fun PlayerScreen(navController: NavController) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(dominentColor, Color.Black),
-                    startY = 100f
+                    colors = listOf(
+                        dominentColor.copy(alpha = 0.92f),
+                        dominentColor.copy(alpha = 0.48f),
+                        Color(0xFF0A0A0C),
+                    ),
                 )
             )
     ) {
@@ -549,51 +552,77 @@ fun PlayerTopBar(
     onMenuClick: () -> Unit,
     contextName: String = "",
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(top = 8.dp),
     ) {
-        Icon(modifier = Modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                       navController.navigateUp()
-            },
-            painter = painterResource(id = R.drawable.ic_down),
-            tint = Color.White,
-            contentDescription = "")
-
-        // Spotify shows the source context here (album/playlist), not a generic label.
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "PLAYING FROM",
-                color = Color(0xFF98989F),
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            Text(
-                text = contextName.ifBlank { "Now Playing" },
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 200.dp),
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .width(40.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.35f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { navController.navigateUp() },
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+        ) {
             Icon(
-                imageVector = Icons.Default.MoreVert,
-                tint = Color.White,
                 modifier = Modifier
-                    .size(23.dp)
+                    .size(26.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = null
+                        indication = null,
+                    ) { navController.navigateUp() },
+                painter = painterResource(id = R.drawable.ic_down),
+                tint = Color.White.copy(alpha = 0.85f),
+                contentDescription = "Close",
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "PLAYING FROM",
+                    color = Color.White.copy(alpha = 0.52f),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp,
+                )
+                Text(
+                    text = contextName.ifBlank { "Now Playing" },
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 210.dp),
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
                     ) { onMenuClick() },
-                contentDescription = "")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                    contentDescription = "More options",
+                )
+            }
         }
     }
 }

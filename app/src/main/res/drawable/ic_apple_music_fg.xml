@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Angled top beam -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,36.5 L72,29.5 L72,38.5 L44,45.5 Z" />
+    <!-- Left and right stems -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,36.5 L49,36.5 L49,68 L44,68 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,31 L72,31 L72,62.5 L67,62.5 Z" />
+    <!-- Left and right circular noteheads -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41.5,68 m-7.5,0 a7.5,7.5 0,1 1,15 0 a7.5,7.5 0,1 1,-15 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M64.5,62.5 m-7.5,0 a7.5,7.5 0,1 1,15 0 a7.5,7.5 0,1 1,-15 0" />
+</vector>
