@@ -146,7 +146,7 @@ export function recordRecentlyPlayed(
 }
 
 const CUSTOM_PLAYLIST_GRADIENTS = [
-  'linear-gradient(135deg, #FA2D48 0%, #7B1FA2 100%)',
+  'linear-gradient(135deg, #1ed760 0%, #7B1FA2 100%)',
   'linear-gradient(135deg, #1F3A5F 0%, #4A1942 100%)',
   'linear-gradient(135deg, #0F2027 0%, #2C5364 100%)',
   'linear-gradient(135deg, #3A1C71 0%, #D76D77 100%)',
@@ -186,7 +186,7 @@ export function createPlaylist(
       accentLabel: 'Playlist',
     },
     trackIds: uniqueTracks,
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
     isCustom: true,
     createdAt: Date.now(),
   };

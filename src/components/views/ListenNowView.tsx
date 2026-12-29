@@ -65,7 +65,7 @@ export function ListenNowView({
               className="h-full w-full object-cover"
             />
           ) : (
-            <User className="h-5 w-5 text-[#FA2D48]" aria-hidden="true" />
+            <User className="h-5 w-5 text-[#1ed760]" aria-hidden="true" />
           )}
         </button>
       </header>
@@ -87,7 +87,7 @@ export function ListenNowView({
               <p className="mb-1.5 text-[12px] font-medium text-white/55">
                 {kicker}
               </p>
-              <div className="relative overflow-hidden rounded-[12px] bg-[#1c1c1e]">
+              <div className="relative overflow-hidden rounded-[12px] bg-[#1a1a1a]">
                 <button
                   type="button"
                   onClick={() => onOpenCollection({ kind: 'album', id: album.id })}
@@ -123,7 +123,7 @@ export function ListenNowView({
                     onPlayTrack(album.trackIds[0], album.trackIds);
                   }}
                   aria-label={`Play ${album.title}`}
-                  className="absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/22 text-white backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:bg-[#FA2D48] active:scale-95"
+                  className="absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/22 text-white backdrop-blur-md transition-transform duration-150 hover:scale-105 hover:bg-[#1ed760] active:scale-95"
                 >
                   <Play className="h-4 w-4 translate-x-[1px] fill-current" aria-hidden="true" />
                 </button>
@@ -165,13 +165,13 @@ export function ListenNowView({
                       aria-hidden="true"
                       className="absolute right-2.5 bottom-2.5 flex h-7 w-7 items-end justify-center gap-[2px] rounded-full bg-black/65 p-1.5 backdrop-blur-sm"
                     >
-                      <span className="eq-bar h-3 w-[2.5px] rounded-full bg-[#FA2D48]" />
+                      <span className="eq-bar h-3 w-[2.5px] rounded-full bg-[#1ed760]" />
                       <span
-                        className="eq-bar h-3 w-[2.5px] rounded-full bg-[#FA2D48]"
+                        className="eq-bar h-3 w-[2.5px] rounded-full bg-[#1ed760]"
                         style={{ animationDelay: '180ms' }}
                       />
                       <span
-                        className="eq-bar h-3 w-[2.5px] rounded-full bg-[#FA2D48]"
+                        className="eq-bar h-3 w-[2.5px] rounded-full bg-[#1ed760]"
                         style={{ animationDelay: '360ms' }}
                       />
                     </span>
@@ -184,7 +184,7 @@ export function ListenNowView({
                 >
                   <p
                     className={`truncate text-[14px] font-semibold leading-tight ${
-                      active ? 'text-[#FA2D48]' : 'text-white'
+                      active ? 'text-[#1ed760]' : 'text-white'
                     }`}
                   >
                     {track.title}

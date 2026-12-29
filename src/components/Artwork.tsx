@@ -31,7 +31,7 @@ export function Artwork({
 
   return (
     <div
-      className={`relative overflow-hidden select-none bg-[#1c1c1e] ${roundedClass} ${
+      className={`relative overflow-hidden select-none bg-[#1a1a1a] ${roundedClass} ${
         showShadow ? 'shadow-[0_14px_34px_rgba(0,0,0,0.55)]' : ''
       } ${className}`}
       style={!showImage ? { background: artwork.gradient } : undefined}

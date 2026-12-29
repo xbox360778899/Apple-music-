@@ -21,10 +21,10 @@ interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'listen-now', label: 'Listen Now', shortLabel: 'Listen Now', icon: PlayCircle },
+  { id: 'listen-now', label: 'Home', shortLabel: 'Home', icon: PlayCircle },
   { id: 'browse', label: 'Browse', shortLabel: 'Browse', icon: Compass },
   { id: 'radio', label: 'Radio', shortLabel: 'Radio', icon: Radio },
-  { id: 'library', label: 'Library', shortLabel: 'Library', icon: Library },
+  { id: 'library', label: 'Your Library', shortLabel: 'Library', icon: Library },
   { id: 'search', label: 'Search', shortLabel: 'Search', icon: Search },
 ];
 
@@ -56,13 +56,13 @@ export function DesktopSidebar({
   return (
     <aside
       aria-label="Primary navigation"
-      className="frosted-sidebar fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-white/10 pb-[80px] lg:flex"
+      className="frosted-sidebar fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col pb-[80px] lg:flex"
     >
       <div className="px-5 pt-7 pb-5">
         <button
           type="button"
           onClick={() => onSelectTab('listen-now')}
-          className="text-left text-[22px] font-bold tracking-tight text-white whitespace-nowrap"
+          className="text-left text-[24px] font-black tracking-tight text-white whitespace-nowrap"
         >
           Music
         </button>
@@ -77,20 +77,25 @@ export function DesktopSidebar({
               type="button"
               onClick={() => onSelectTab(id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-[40px] items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium whitespace-nowrap transition-colors duration-150 ${
+              className={`flex min-h-[40px] items-center gap-4 rounded-full px-3 text-[14px] font-bold whitespace-nowrap transition-colors duration-150 ${
                 active
-                  ? 'bg-white/12 text-[#FA2D48]'
-                  : 'text-white/80 hover:bg-white/6 hover:text-white'
+                  ? 'text-white'
+                  : 'text-[#b3b3b3] hover:text-white'
               }`}
             >
               <Icon
-                className={`h-[19px] w-[19px] shrink-0 ${
-                  active ? 'text-[#FA2D48]' : 'text-[#FA2D48]/80'
+                className={`h-[24px] w-[24px] shrink-0 ${
+                  active ? 'text-white' : 'text-[#b3b3b3]'
                 }`}
                 strokeWidth={active ? 2.2 : 1.85}
                 aria-hidden="true"
               />
-              <span>{label}</span>
+              <span className="flex items-center gap-2">
+                {label}
+                {active ? (
+                  <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#1ed760]" />
+                ) : null}
+              </span>
             </button>
           );
         })}
@@ -200,7 +205,7 @@ export function MobileBottomTabs({
               onClick={() => onSelectTab(id)}
               aria-current={active ? 'page' : undefined}
               className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-colors duration-150 ${
-                active ? 'text-[#FA2D48]' : 'text-white/55 hover:text-white/85'
+                active ? 'text-white' : 'text-[#b3b3b3] hover:text-white'
               }`}
             >
               <Icon
@@ -211,6 +216,10 @@ export function MobileBottomTabs({
               <span className="max-w-full truncate px-0.5 text-[10px] font-medium leading-tight tracking-tight">
                 {shortLabel}
               </span>
+              <span
+                aria-hidden="true"
+                className={`h-1 w-1 rounded-full bg-[#1ed760] transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`}
+              />
             </button>
           );
         })}

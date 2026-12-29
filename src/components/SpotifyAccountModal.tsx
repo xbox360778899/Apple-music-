@@ -85,7 +85,7 @@ export function SpotifyAccountModal({
         aria-modal="true"
         aria-label="Account & Spotify Sync"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[440px] rounded-[22px] border border-white/12 bg-[#1c1c1e] p-5 shadow-2xl"
+        className="w-full max-w-[440px] rounded-[22px] border border-white/12 bg-[#1a1a1a] p-5 shadow-2xl"
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-[20px] font-bold tracking-tight text-white">Account</h2>
@@ -109,7 +109,7 @@ export function SpotifyAccountModal({
               className="h-14 w-14 shrink-0 rounded-full object-cover"
             />
           ) : (
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FA2D48] to-[#8C1335] text-white">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1ed760] to-[#8C1335] text-white">
               {connected ? (
                 <Disc3 className="h-7 w-7" aria-hidden="true" />
               ) : (
@@ -141,7 +141,7 @@ export function SpotifyAccountModal({
         {error && (
           <p
             role="alert"
-            className="mb-4 rounded-[12px] bg-[#FA2D48]/14 px-3.5 py-2.5 text-[13px] font-medium text-[#FF8AA0]"
+            className="mb-4 rounded-[12px] bg-[#1ed760]/14 px-3.5 py-2.5 text-[13px] font-medium text-[#FF8AA0]"
           >
             {error}
           </p>
@@ -179,7 +179,7 @@ export function SpotifyAccountModal({
                 onOpenSpotifyLibrary();
                 onClose();
               }}
-              className="flex min-h-[46px] w-full items-center justify-center rounded-[12px] bg-[#FA2D48] text-[15px] font-semibold text-white transition-colors hover:bg-[#ff3b5c]"
+              className="flex min-h-[46px] w-full items-center justify-center rounded-[12px] bg-[#1ed760] text-[15px] font-semibold text-white transition-colors hover:bg-[#1fdf64]"
             >
               View Spotify Library
             </button>
@@ -213,7 +213,7 @@ export function SpotifyAccountModal({
               type="button"
               onClick={onConnect}
               disabled={connecting}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#FA2D48] text-[15px] font-semibold text-white transition-colors hover:bg-[#ff3b5c] active:scale-[0.99] disabled:opacity-60"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#1ed760] text-[15px] font-semibold text-white transition-colors hover:bg-[#1fdf64] active:scale-[0.99] disabled:opacity-60"
             >
               {connecting ? 'Connecting to Spotify…' : 'Connect Spotify Account'}
             </button>
@@ -237,7 +237,7 @@ export function SpotifyAccountModal({
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-white/10 text-white hover:bg-white/20"
                   >
                     {copied ? (
-                      <Check className="h-3.5 w-3.5 text-[#FA2D48]" aria-hidden="true" />
+                      <Check className="h-3.5 w-3.5 text-[#1ed760]" aria-hidden="true" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     )}

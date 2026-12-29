@@ -55,7 +55,7 @@ export const TRACKS: Track[] = [
     lossless: true,
     spatial: true,
     artwork: ART.midnightDrive,
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
     synth: {
       bpm: 98,
       keyFreqs: [
@@ -91,7 +91,7 @@ export const TRACKS: Track[] = [
     year: 2026,
     lossless: true,
     artwork: ART.midnightDrive,
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
     synth: {
       bpm: 104,
       keyFreqs: [
@@ -470,7 +470,7 @@ export const ALBUMS: Album[] = [
     description: 'Late-night analog synthesizers shaped by rain-lit highways and soft crimson reflections.',
     artwork: ART.midnightDrive,
     trackIds: ['tr-after-rain', 'tr-neon-harbor'],
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
     section: 'top-picks',
     spatial: true,
     lossless: true,
@@ -616,12 +616,12 @@ export const EDITORIAL_PLAYLISTS: EditorialPlaylist[] = [
     description: 'Deep driving beats, velvet basslines, and shimmering after-hours pop.',
     artwork: {
       alt: 'Midnight Pulse playlist cover',
-      gradient: 'linear-gradient(145deg, #1E0510 0%, #C81D4E 60%, #FA2D48 100%)',
+      gradient: 'linear-gradient(145deg, #1E0510 0%, #C81D4E 60%, #1ed760 100%)',
       monogram: 'MP',
       accentLabel: 'Editorial Mix',
     },
     trackIds: ['tr-stage-haze', 'tr-after-rain', 'tr-neon-harbor', 'tr-ruby-static'],
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
   },
   {
     id: 'pl-focus-flow',
@@ -662,12 +662,12 @@ export const RADIO_STATIONS: RadioStation[] = [
     schedule: 'On Air Now',
     artwork: {
       alt: 'Spotui 1 Radio cover',
-      gradient: 'linear-gradient(145deg, #FA2D48 0%, #8C1335 100%)',
+      gradient: 'linear-gradient(145deg, #1ed760 0%, #8C1335 100%)',
       monogram: '1',
       accentLabel: 'Spotui Radio',
     },
     trackIds: ['tr-stage-haze', 'tr-after-rain', 'tr-dusk-lines', 'tr-neon-harbor'],
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
   },
   {
     id: 'rad-hits',
@@ -719,7 +719,7 @@ export const RADIO_STATIONS: RadioStation[] = [
 export const SEARCH_CATEGORIES = [
   { id: 'cat-electronic', label: 'Electronic', query: 'Electronic', gradient: 'linear-gradient(135deg, #10172b 0%, #c81d4e 100%)' },
   { id: 'cat-rnb', label: 'R&B & Soul', query: 'R&B', gradient: 'linear-gradient(135deg, #3c2638 0%, #c96f53 100%)' },
-  { id: 'cat-pop', label: 'Pop', query: 'Pop', gradient: 'linear-gradient(135deg, #631120 0%, #fa2d48 100%)' },
+  { id: 'cat-pop', label: 'Pop', query: 'Pop', gradient: 'linear-gradient(135deg, #631120 0%, #1ed760 100%)' },
   { id: 'cat-ambient', label: 'Ambient', query: 'Ambient', gradient: 'linear-gradient(135deg, #0f2027 0%, #3d5a73 100%)' },
   { id: 'cat-jazz', label: 'Jazz & Lo-Fi', query: 'Jazz', gradient: 'linear-gradient(135deg, #2a1d11 0%, #a56c2a 100%)' },
   { id: 'cat-classical', label: 'Classical', query: 'Classical', gradient: 'linear-gradient(135deg, #25303b 0%, #6d7f8f 100%)' },

@@ -56,7 +56,7 @@ export function SpotifyPlaylistModal({
         <button
           type="button"
           onClick={onClose}
-          className="flex min-h-[44px] items-center gap-1 pr-3 text-[16px] font-medium text-[#FA2D48] whitespace-nowrap"
+          className="flex min-h-[44px] items-center gap-1 pr-3 text-[16px] font-medium text-[#1ed760] whitespace-nowrap"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           <span>Back</span>
@@ -82,7 +82,7 @@ export function SpotifyPlaylistModal({
               artwork={{
                 src: playlist.artworkUrl,
                 alt: `${playlist.title} cover`,
-                gradient: 'linear-gradient(135deg, #FA2D48 0%, #3A1C71 100%)',
+                gradient: 'linear-gradient(135deg, #1ed760 0%, #3A1C71 100%)',
                 monogram: playlist.title.slice(0, 2).toUpperCase(),
                 accentLabel: 'Spotify Playlist',
               }}
@@ -95,7 +95,7 @@ export function SpotifyPlaylistModal({
               <h1 className="text-[28px] font-bold tracking-tight text-white sm:text-[34px] text-balance">
                 {playlist.title}
               </h1>
-              <p className="mt-1 text-[18px] font-medium text-[#FA2D48]">
+              <p className="mt-1 text-[18px] font-medium text-[#1ed760]">
                 {playlist.curator}
               </p>
               <p className="mt-1 text-[13px] font-medium text-white/55">
@@ -133,7 +133,7 @@ export function SpotifyPlaylistModal({
                     artwork={{
                       src: track.artworkUrl,
                       alt: `${track.title} cover`,
-                      gradient: 'linear-gradient(135deg, #1c1c1e 0%, #5c1927 100%)',
+                      gradient: 'linear-gradient(135deg, #1a1a1a 0%, #5c1927 100%)',
                       monogram: track.title.slice(0, 1).toUpperCase(),
                     }}
                     className="h-11 w-11 shrink-0"
@@ -151,7 +151,7 @@ export function SpotifyPlaylistModal({
                     {formatTime(track.duration)}
                   </span>
                   <Play
-                    className="h-4 w-4 shrink-0 text-white/45 group-hover:text-[#FA2D48]"
+                    className="h-4 w-4 shrink-0 text-white/45 group-hover:text-[#1ed760]"
                     aria-hidden="true"
                   />
                 </button>

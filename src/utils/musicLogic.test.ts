@@ -42,7 +42,7 @@ const sampleTracks: Track[] = [
       pulse: 'steady',
       durationSec: 36,
     },
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
   },
   {
     id: 't2',
@@ -79,7 +79,7 @@ const sampleAlbums: Album[] = [
     description: 'Warm analog synth compositions.',
     artwork: { alt: 'a', gradient: '#000' },
     trackIds: ['t1'],
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
     section: 'top-picks',
   },
 ];
@@ -103,7 +103,7 @@ const samplePlaylists: EditorialPlaylist[] = [
     description: 'Nocturnal grooves and warm synths.',
     artwork: { alt: 'p', gradient: '#000' },
     trackIds: ['t1', 't2'],
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
   },
 ];
 

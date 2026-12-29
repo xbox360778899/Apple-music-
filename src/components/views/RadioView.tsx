@@ -51,7 +51,7 @@ export function RadioView({ onOpenCollection, onPlayQueue }: RadioViewProps) {
                 </button>
               </div>
               <div className="mt-2.5">
-                <p className="text-[12px] font-semibold text-[#FA2D48]">
+                <p className="text-[12px] font-semibold text-[#1ed760]">
                   {station.schedule}
                 </p>
                 <h3 className="mt-0.5 truncate text-[17px] font-bold text-white">
@@ -90,7 +90,7 @@ export function RadioView({ onOpenCollection, onPlayQueue }: RadioViewProps) {
                   {station.host} · {station.schedule}
                 </p>
               </div>
-              <span className="shrink-0 text-[13px] font-semibold text-[#FA2D48] whitespace-nowrap">
+              <span className="shrink-0 text-[13px] font-semibold text-[#1ed760] whitespace-nowrap">
                 Listen
               </span>
             </button>

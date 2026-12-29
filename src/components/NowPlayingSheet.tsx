@@ -390,7 +390,7 @@ export function NowPlayingSheet({
                   aria-pressed={isLiked}
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors active:scale-90 ${
                     isLiked
-                      ? 'bg-[#FA2D48]/22 text-[#FF4F6B]'
+                      ? 'bg-[#1ed760]/22 text-[#FF4F6B]'
                       : 'bg-white/12 text-white/80 hover:bg-white/20 hover:text-white'
                   }`}
                 >
@@ -621,7 +621,7 @@ export function NowPlayingSheet({
                         <p className="truncate text-[12px] text-white/55">{device.detail}</p>
                       </div>
                       {selected && (
-                        <Check className="h-4 w-4 shrink-0 text-[#FA2D48]" aria-hidden="true" />
+                        <Check className="h-4 w-4 shrink-0 text-[#1ed760]" aria-hidden="true" />
                       )}
                     </button>
                   );

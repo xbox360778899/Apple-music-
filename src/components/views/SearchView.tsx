@@ -56,12 +56,12 @@ function toPlayableTrack(item: OnlineSearchResult): Track {
     artwork: {
       src: item.artworkUrl,
       alt: `${item.title} cover art`,
-      gradient: 'linear-gradient(145deg, #FA2D48 0%, #3A1C71 58%, #111113 100%)',
+      gradient: 'linear-gradient(145deg, #1ed760 0%, #3A1C71 58%, #111113 100%)',
       monogram: item.title.slice(0, 2).toUpperCase(),
       accentLabel: 'Catalog',
     },
     lyrics: [],
-    accentColor: '#FA2D48',
+    accentColor: '#1ed760',
     externalAudioUrl: item.previewUrl,
     sourceLabel: item.sourceLabel,
     qualityLabel: item.qualityLabel,
@@ -144,7 +144,7 @@ export function SearchView({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Artists, Songs, Albums, and Playlists"
             aria-label="Search music catalog"
-            className="h-[46px] w-full rounded-[12px] bg-[#1c1c1e] pr-10 pl-10 text-[16px] text-white placeholder:text-white/45 focus:ring-2 focus:ring-[#FA2D48]/70 focus:outline-none"
+            className="h-[46px] w-full rounded-[12px] bg-[#1a1a1a] pr-10 pl-10 text-[16px] text-white placeholder:text-white/45 focus:ring-2 focus:ring-[#1ed760]/70 focus:outline-none"
           />
           {hasQuery && (
             <button
@@ -232,7 +232,7 @@ export function SearchView({
                     <div className="min-w-0 flex-1">
                       <p
                         className={`truncate text-[15px] font-semibold ${
-                          active ? 'text-[#FA2D48]' : 'text-white'
+                          active ? 'text-[#1ed760]' : 'text-white'
                         }`}
                       >
                         {item.title}
@@ -246,7 +246,7 @@ export function SearchView({
                     </span>
                     <Play
                       className={`h-4 w-4 shrink-0 ${
-                        active ? 'fill-[#FA2D48] text-[#FA2D48]' : 'text-white/60'
+                        active ? 'fill-[#1ed760] text-[#1ed760]' : 'text-white/60'
                       }`}
                       aria-hidden="true"
                     />
@@ -296,7 +296,7 @@ export function SearchView({
                         <div className="min-w-0 flex-1">
                           <p
                             className={`truncate text-[15px] font-semibold ${
-                              active ? 'text-[#FA2D48]' : 'text-white'
+                              active ? 'text-[#1ed760]' : 'text-white'
                             }`}
                           >
                             {track.title}
@@ -320,7 +320,7 @@ export function SearchView({
                             : `Add ${track.title} to Library`
                         }
                         className={`flex h-10 w-10 items-center justify-center rounded-full ${
-                          liked ? 'text-[#FA2D48]' : 'text-white/55 hover:text-white'
+                          liked ? 'text-[#1ed760]' : 'text-white/55 hover:text-white'
                         }`}
                       >
                         <Heart

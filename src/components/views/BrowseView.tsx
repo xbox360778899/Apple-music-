@@ -48,7 +48,7 @@ export function BrowseView({
         <div className="no-scrollbar -mx-5 flex gap-5 overflow-x-auto px-5 pb-2 lg:mx-0 lg:grid lg:grid-cols-3 lg:px-0">
           {spotlights.map(({ label, album, note }) => (
             <article key={album.id} className="w-[300px] shrink-0 lg:w-auto">
-              <p className="text-[12px] font-semibold text-[#FA2D48]">{label}</p>
+              <p className="text-[12px] font-semibold text-[#1ed760]">{label}</p>
               <h2 className="mt-0.5 truncate text-[21px] font-bold leading-tight text-white">
                 {album.title}
               </h2>
@@ -146,7 +146,7 @@ export function BrowseView({
                 <div className="min-w-0 flex-1">
                   <p
                     className={`truncate text-[15px] font-semibold ${
-                      active ? 'text-[#FA2D48]' : 'text-white'
+                      active ? 'text-[#1ed760]' : 'text-white'
                     }`}
                   >
                     {track.title}
@@ -159,7 +159,7 @@ export function BrowseView({
                   {formatTime(track.duration)}
                 </span>
                 <Play
-                  className="h-4 w-4 shrink-0 text-white/45 group-hover:text-[#FA2D48]"
+                  className="h-4 w-4 shrink-0 text-white/45 group-hover:text-[#1ed760]"
                   aria-hidden="true"
                 />
               </button>

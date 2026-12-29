@@ -60,7 +60,7 @@ export function MiniPlayer({
             className="pointer-events-none absolute inset-x-3 bottom-0 h-[2px] overflow-hidden rounded-full bg-white/12"
           >
             <div
-              className="h-full rounded-full bg-[#FA2D48] transition-transform duration-200 ease-linear origin-left"
+              className="h-full rounded-full bg-[#1ed760] transition-transform duration-200 ease-linear origin-left"
               style={{ transform: `scaleX(${progressPct / 100})` }}
             />
           </div>
@@ -182,7 +182,7 @@ export function MiniPlayer({
               style={
                 {
                   '--slider-pct': `${progressPct}%`,
-                  '--slider-fill': '#FA2D48',
+                  '--slider-fill': '#1ed760',
                 } as React.CSSProperties
               }
             />
@@ -223,7 +223,7 @@ export function MiniPlayer({
           <button
             type="button"
             onClick={onOpenNowPlaying}
-            className="ml-1 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium text-[#FA2D48] whitespace-nowrap transition-colors hover:bg-white/8"
+            className="ml-1 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium text-[#1ed760] whitespace-nowrap transition-colors hover:bg-white/8"
           >
             Full Player
           </button>

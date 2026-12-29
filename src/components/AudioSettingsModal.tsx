@@ -47,11 +47,11 @@ export function AudioSettingsModal({
         aria-modal="true"
         aria-label="Audio & Crossfade Settings"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[440px] rounded-[22px] border border-white/12 bg-[#1c1c1e] p-5 shadow-2xl"
+        className="w-full max-w-[440px] rounded-[22px] border border-white/12 bg-[#1a1a1a] p-5 shadow-2xl"
       >
         <div className="mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <SlidersHorizontal className="h-5 w-5 text-[#FA2D48]" aria-hidden="true" />
+            <SlidersHorizontal className="h-5 w-5 text-[#1ed760]" aria-hidden="true" />
             <h2 className="text-[20px] font-bold tracking-tight text-white">
               Playback Engine
             </h2>
@@ -76,7 +76,7 @@ export function AudioSettingsModal({
                   Equal-power blend between tracks
                 </p>
               </div>
-              <span className="text-[15px] font-semibold text-[#FA2D48] tabular-nums">
+              <span className="text-[15px] font-semibold text-[#1ed760] tabular-nums">
                 {crossfadeSec === 0 ? 'Off' : `${crossfadeSec}s`}
               </span>
             </div>
@@ -92,7 +92,7 @@ export function AudioSettingsModal({
               style={
                 {
                   '--slider-pct': `${crossfadePct}%`,
-                  '--slider-fill': '#FA2D48',
+                  '--slider-fill': '#1ed760',
                 } as React.CSSProperties
               }
             />
@@ -119,7 +119,7 @@ export function AudioSettingsModal({
               aria-checked={settings.djCrossfade}
               onClick={() => onUpdate({ djCrossfade: !settings.djCrossfade })}
               className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-                settings.djCrossfade ? 'bg-[#FA2D48]' : 'bg-white/20'
+                settings.djCrossfade ? 'bg-[#1ed760]' : 'bg-white/20'
               }`}
             >
               <span
@@ -145,7 +145,7 @@ export function AudioSettingsModal({
                     onClick={() => onUpdate({ streamQuality: opt.id })}
                     className={`min-h-[34px] rounded-[8px] px-2 text-[13px] font-semibold transition-colors ${
                       active
-                        ? 'bg-[#FA2D48] text-white'
+                        ? 'bg-[#1ed760] text-black'
                         : 'text-white/65 hover:text-white'
                     }`}
                   >
@@ -177,7 +177,7 @@ export function AudioSettingsModal({
                 onUpdate({ autoResolvePreviews: !settings.autoResolvePreviews })
               }
               className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-                settings.autoResolvePreviews ? 'bg-[#FA2D48]' : 'bg-white/20'
+                settings.autoResolvePreviews ? 'bg-[#1ed760]' : 'bg-white/20'
               }`}
             >
               <span

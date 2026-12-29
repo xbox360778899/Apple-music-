@@ -136,7 +136,7 @@ export function LibraryView({
               <button
                 type="button"
                 onClick={onOpenCreatePlaylist}
-                className="flex min-h-[40px] items-center gap-1.5 rounded-[10px] bg-[#FA2D48] px-4 text-[14px] font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#ff3b5c] active:scale-[0.98]"
+                className="flex min-h-[40px] items-center gap-1.5 rounded-[10px] bg-[#1ed760] px-4 text-[14px] font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#1fdf64] active:scale-[0.98]"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>New Playlist</span>
@@ -149,14 +149,14 @@ export function LibraryView({
             aria-label={spotifyConnected ? 'Open Spotify account' : 'Connect Spotify'}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/12 text-white hover:bg-white/20"
           >
-            <User className="h-5 w-5 text-[#FA2D48]" aria-hidden="true" />
+            <User className="h-5 w-5 text-[#1ed760]" aria-hidden="true" />
           </button>
         </div>
       </header>
 
       {/* Connect Spotify Prompt Card (when signed out) */}
       {!spotifyConnected && (
-        <div className="mb-6 flex flex-col items-start justify-between gap-4 rounded-[16px] bg-gradient-to-r from-[#1c1c1e] to-[#2a1219] p-5 sm:flex-row sm:items-center">
+        <div className="mb-6 flex flex-col items-start justify-between gap-4 rounded-[16px] bg-gradient-to-r from-[#1a1a1a] to-[#2a1219] p-5 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <p className="text-[17px] font-bold text-white">
               Sync Your Spotify Library
@@ -168,7 +168,7 @@ export function LibraryView({
           <button
             type="button"
             onClick={onOpenAccount}
-            className="shrink-0 rounded-[12px] bg-[#FA2D48] px-5 py-2.5 text-[14px] font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#ff3b5c]"
+            className="shrink-0 rounded-[12px] bg-[#1ed760] px-5 py-2.5 text-[14px] font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#1fdf64]"
           >
             Sign In with Spotify
           </button>
@@ -183,7 +183,7 @@ export function LibraryView({
             onClick={() => setSource('spotify')}
             className={`min-h-[32px] rounded-[8px] px-3 text-[13px] font-semibold whitespace-nowrap transition-colors ${
               source === 'spotify'
-                ? 'bg-[#FA2D48] text-white'
+                ? 'bg-[#1ed760] text-black'
                 : 'text-white/65 hover:text-white'
             }`}
           >
@@ -207,7 +207,7 @@ export function LibraryView({
       <div
         role="tablist"
         aria-label="Library sections"
-        className="mb-7 inline-flex w-full max-w-[420px] items-center gap-1 rounded-[10px] bg-[#1c1c1e] p-1"
+        className="mb-7 inline-flex w-full max-w-[420px] items-center gap-1 rounded-[10px] bg-[#1a1a1a] p-1"
       >
         {segments.map((seg) => {
           const active = section === seg.id;
@@ -258,7 +258,7 @@ export function LibraryView({
                             artwork={{
                               src: pl.artworkUrl,
                               alt: `${pl.title} cover`,
-                              gradient: 'linear-gradient(135deg, #FA2D48 0%, #3A1C71 100%)',
+                              gradient: 'linear-gradient(135deg, #1ed760 0%, #3A1C71 100%)',
                               monogram: pl.title.slice(0, 2).toUpperCase(),
                               accentLabel: 'Spotify',
                             }}
@@ -299,7 +299,7 @@ export function LibraryView({
                               artwork={{
                                 src: track.artworkUrl,
                                 alt: `${track.title} cover`,
-                                gradient: 'linear-gradient(135deg, #1c1c1e 0%, #5c1927 100%)',
+                                gradient: 'linear-gradient(135deg, #1a1a1a 0%, #5c1927 100%)',
                                 monogram: track.title.slice(0, 1).toUpperCase(),
                               }}
                               className="h-12 w-12 shrink-0"
@@ -308,7 +308,7 @@ export function LibraryView({
                             <div className="min-w-0 flex-1">
                               <p
                                 className={`truncate text-[15px] font-semibold ${
-                                  active ? 'text-[#FA2D48]' : 'text-white'
+                                  active ? 'text-[#1ed760]' : 'text-white'
                                 }`}
                               >
                                 {track.title}
@@ -378,7 +378,7 @@ export function LibraryView({
                             artwork={{
                               src: artist.artworkUrl,
                               alt: artist.name,
-                              gradient: 'linear-gradient(135deg, #FA2D48 0%, #1c1c1e 100%)',
+                              gradient: 'linear-gradient(135deg, #1ed760 0%, #1a1a1a 100%)',
                               monogram: artist.name.slice(0, 2).toUpperCase(),
                             }}
                             className="aspect-square w-full max-w-[168px]"
@@ -415,7 +415,7 @@ export function LibraryView({
                   <button
                     type="button"
                     onClick={onOpenCreatePlaylist}
-                    className="mt-5 inline-flex min-h-[42px] items-center gap-2 rounded-[10px] bg-[#FA2D48] px-5 text-[14px] font-semibold text-white hover:bg-[#ff3b5c]"
+                    className="mt-5 inline-flex min-h-[42px] items-center gap-2 rounded-[10px] bg-[#1ed760] px-5 text-[14px] font-semibold text-white hover:bg-[#1fdf64]"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     <span>Create Playlist</span>
@@ -426,9 +426,9 @@ export function LibraryView({
                   <button
                     type="button"
                     onClick={onOpenCreatePlaylist}
-                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed border-white/20 bg-[#161618] text-white/75 transition-colors hover:border-[#FA2D48]/60 hover:text-white"
+                    className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed border-white/20 bg-[#161618] text-white/75 transition-colors hover:border-[#1ed760]/60 hover:text-white"
                   >
-                    <Plus className="h-8 w-8 text-[#FA2D48]" aria-hidden="true" />
+                    <Plus className="h-8 w-8 text-[#1ed760]" aria-hidden="true" />
                     <span className="text-[14px] font-semibold">New Playlist</span>
                   </button>
 
@@ -450,7 +450,7 @@ export function LibraryView({
                           type="button"
                           onClick={() => onDeletePlaylist(pl.id)}
                           aria-label={`Delete playlist ${pl.title}`}
-                          className="absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white/75 opacity-0 backdrop-blur-md transition-opacity hover:bg-[#FA2D48] hover:text-white group-hover:opacity-100 focus:opacity-100"
+                          className="absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white/75 opacity-0 backdrop-blur-md transition-opacity hover:bg-[#1ed760] hover:text-white group-hover:opacity-100 focus:opacity-100"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -493,7 +493,7 @@ export function LibraryView({
                           <div className="min-w-0 flex-1">
                             <p
                               className={`truncate text-[15px] font-semibold ${
-                                active ? 'text-[#FA2D48]' : 'text-white'
+                                active ? 'text-[#1ed760]' : 'text-white'
                               }`}
                             >
                               {track.title}
@@ -548,7 +548,7 @@ export function LibraryView({
                             <div className="min-w-0 flex-1">
                               <p
                                 className={`truncate text-[15px] font-semibold ${
-                                  active ? 'text-[#FA2D48]' : 'text-white'
+                                  active ? 'text-[#1ed760]' : 'text-white'
                                 }`}
                               >
                                 {track.title}
@@ -575,7 +575,7 @@ export function LibraryView({
                             type="button"
                             onClick={() => onToggleLike(track.id)}
                             aria-label={`Remove ${track.title} from Library`}
-                            className="flex h-10 w-10 items-center justify-center rounded-full text-[#FA2D48] hover:bg-white/10"
+                            className="flex h-10 w-10 items-center justify-center rounded-full text-[#1ed760] hover:bg-white/10"
                           >
                             <Heart className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
                           </button>

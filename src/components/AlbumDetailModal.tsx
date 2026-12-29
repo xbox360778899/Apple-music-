@@ -123,7 +123,7 @@ export function AlbumDetailModal({
         <button
           type="button"
           onClick={onClose}
-          className="flex min-h-[44px] items-center gap-1 pr-3 text-[16px] font-medium text-[#FA2D48] whitespace-nowrap"
+          className="flex min-h-[44px] items-center gap-1 pr-3 text-[16px] font-medium text-[#1ed760] whitespace-nowrap"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           <span>Back</span>
@@ -160,7 +160,7 @@ export function AlbumDetailModal({
               <h1 className="text-[28px] font-bold tracking-tight text-white sm:text-[34px] text-balance">
                 {title}
               </h1>
-              <p className="mt-1 text-[18px] font-medium text-[#FA2D48]">{subtitle}</p>
+              <p className="mt-1 text-[18px] font-medium text-[#1ed760]">{subtitle}</p>
               <p className="mt-1 text-[13px] font-medium text-white/55">{metaLine}</p>
               <p className="mt-3 max-w-[54ch] text-[14px] leading-relaxed text-white/70">
                 {description}
@@ -171,7 +171,7 @@ export function AlbumDetailModal({
                   type="button"
                   disabled={tracks.length === 0}
                   onClick={() => onPlayQueue(trackIds, 0, false)}
-                  className="flex min-h-[46px] min-w-[136px] items-center justify-center gap-2 rounded-[12px] bg-[#FA2D48] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#ff3b5c] active:scale-[0.98] disabled:opacity-40"
+                  className="flex min-h-[46px] min-w-[136px] items-center justify-center gap-2 rounded-[12px] bg-[#1ed760] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#1fdf64] active:scale-[0.98] disabled:opacity-40"
                 >
                   <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                   <span>Play</span>
@@ -214,7 +214,7 @@ export function AlbumDetailModal({
                     >
                       <span
                         className={`w-6 text-center text-[13px] font-medium tabular-nums ${
-                          isCurrent ? 'text-[#FA2D48]' : 'text-white/45'
+                          isCurrent ? 'text-[#1ed760]' : 'text-white/45'
                         }`}
                       >
                         {isCurrent && isPlaying ? (
@@ -226,7 +226,7 @@ export function AlbumDetailModal({
                       <div className="min-w-0 flex-1">
                         <p
                           className={`truncate text-[15px] font-medium ${
-                            isCurrent ? 'text-[#FA2D48]' : 'text-white'
+                            isCurrent ? 'text-[#1ed760]' : 'text-white'
                           }`}
                         >
                           {track.title}
@@ -244,7 +244,7 @@ export function AlbumDetailModal({
                       onClick={() => onToggleLike(track.id)}
                       aria-label={liked ? `Remove ${track.title} from Library` : `Add ${track.title} to Library`}
                       className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-                        liked ? 'text-[#FA2D48]' : 'text-white/55 hover:bg-white/10 hover:text-white'
+                        liked ? 'text-[#1ed760]' : 'text-white/55 hover:bg-white/10 hover:text-white'
                       }`}
                     >
                       <Heart className={`h-[18px] w-[18px] ${liked ? 'fill-current' : ''}`} aria-hidden="true" />

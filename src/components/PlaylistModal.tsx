@@ -76,7 +76,7 @@ export function PlaylistModal({
         aria-modal="true"
         aria-label={track ? `Add ${track.title} to playlist` : 'New Playlist'}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] rounded-[20px] border border-white/12 bg-[#1c1c1e] p-5 shadow-2xl"
+        className="w-full max-w-[420px] rounded-[20px] border border-white/12 bg-[#1a1a1a] p-5 shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between">
           <div>
@@ -104,7 +104,7 @@ export function PlaylistModal({
             <button
               type="button"
               onClick={() => setShowCreateForm(true)}
-              className="mb-2 flex min-h-[46px] w-full items-center gap-3 rounded-[12px] bg-white/8 px-3.5 text-left text-[15px] font-medium text-[#FA2D48] transition-colors hover:bg-white/14"
+              className="mb-2 flex min-h-[46px] w-full items-center gap-3 rounded-[12px] bg-white/8 px-3.5 text-left text-[15px] font-medium text-[#1ed760] transition-colors hover:bg-white/14"
             >
               <Plus className="h-5 w-5" aria-hidden="true" />
               <span>Create New Playlist</span>
@@ -130,7 +130,7 @@ export function PlaylistModal({
                       </p>
                     </div>
                     {alreadyIn ? (
-                      <Check className="h-4 w-4 shrink-0 text-[#FA2D48]" aria-hidden="true" />
+                      <Check className="h-4 w-4 shrink-0 text-[#1ed760]" aria-hidden="true" />
                     ) : (
                       <Plus className="h-4 w-4 shrink-0 text-white/50" aria-hidden="true" />
                     )}
@@ -160,7 +160,7 @@ export function PlaylistModal({
                   if (error) setError(null);
                 }}
                 placeholder="e.g. Weekend Roadtrip"
-                className="w-full rounded-[12px] border border-white/12 bg-black/50 px-3.5 py-2.5 text-[15px] text-white placeholder:text-white/35 focus:border-[#FA2D48] focus:outline-none"
+                className="w-full rounded-[12px] border border-white/12 bg-black/50 px-3.5 py-2.5 text-[15px] text-white placeholder:text-white/35 focus:border-[#1ed760] focus:outline-none"
               />
               {error && (
                 <p role="alert" className="mt-1.5 text-[13px] text-[#FF5E78]">
@@ -182,7 +182,7 @@ export function PlaylistModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add a short note"
-                className="w-full rounded-[12px] border border-white/12 bg-black/50 px-3.5 py-2.5 text-[15px] text-white placeholder:text-white/35 focus:border-[#FA2D48] focus:outline-none"
+                className="w-full rounded-[12px] border border-white/12 bg-black/50 px-3.5 py-2.5 text-[15px] text-white placeholder:text-white/35 focus:border-[#1ed760] focus:outline-none"
               />
             </div>
 
@@ -196,7 +196,7 @@ export function PlaylistModal({
               </button>
               <button
                 type="submit"
-                className="min-h-[42px] rounded-[10px] bg-[#FA2D48] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#ff3b5c]"
+                className="min-h-[42px] rounded-[10px] bg-[#1ed760] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#1fdf64]"
               >
                 Create Playlist
               </button>
