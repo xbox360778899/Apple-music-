@@ -6,6 +6,7 @@ import type {
   SpotuiAudioSettings,
   Track,
 } from '../types/music';
+import { fetchLyrics, resolveTrackPreview } from '../lib/musicSystem';
 import { getTrackAudioUrl } from '../utils/audioSynth';
 import {
   cycleRepeatMode,
@@ -360,18 +361,15 @@ export function useAudioPlayer(onTrackStarted?: (trackId: string) => void) {
 
     let cancelled = false;
     setLyricsLoading(true);
-    const params = new URLSearchParams({
-      title: currentTrack.title,
-      artist: currentTrack.artist,
-      album: currentTrack.albumTitle,
-      duration: String(Math.round(currentTrack.duration || 0)),
-    });
 
-    fetch(`/api/lyrics?${params.toString()}`)
-      .then((res) => (res.ok ? res.json() : { lyrics: null }))
-      .then((data: { lyrics?: { lines: LyricLine[]; synced: boolean; source: string } | null }) => {
+    fetchLyrics(
+      currentTrack.title,
+      currentTrack.artist,
+      currentTrack.albumTitle,
+      Math.round(currentTrack.duration || 0)
+    )
+      .then((found) => {
         if (cancelled) return;
-        const found = data.lyrics ?? null;
         lyricsCacheRef.current.set(key, found);
         setFetchedLyrics(found ? { trackId: currentTrack.id, ...found } : null);
       })
@@ -852,34 +850,20 @@ export function useAudioPlayer(onTrackStarted?: (trackId: string) => void) {
         setResolvingTrack(true);
         setAudioError(null);
         try {
-          const params = new URLSearchParams({
-            title: playable.title,
-            artist: playable.artist,
-          });
-          const resp = await fetch(`/api/music/resolve?${params.toString()}`);
-          if (resp.ok) {
-            const data = (await resp.json()) as {
-              match?: {
-                previewUrl?: string;
-                artworkUrl?: string;
-                sourceLabel?: string;
-                qualityLabel?: string;
-              } | null;
+          const match = await resolveTrackPreview(playable.title, playable.artist);
+          if (match?.previewUrl) {
+            playable = {
+              ...playable,
+              externalAudioUrl: match.previewUrl,
+              sourceLabel: match.sourceLabel || 'iTunes Catalog',
+              qualityLabel: match.qualityLabel || 'AAC 256 kbps Preview',
+              artwork:
+                !playable.artwork.src && match.artworkUrl
+                  ? { ...playable.artwork, src: match.artworkUrl }
+                  : playable.artwork,
             };
-            if (data.match?.previewUrl) {
-              playable = {
-                ...playable,
-                externalAudioUrl: data.match.previewUrl,
-                sourceLabel: data.match.sourceLabel || 'iTunes Catalog',
-                qualityLabel: data.match.qualityLabel || 'AAC 256 kbps Preview',
-                artwork:
-                  !playable.artwork.src && data.match.artworkUrl
-                    ? { ...playable.artwork, src: data.match.artworkUrl }
-                    : playable.artwork,
-              };
-              externalTracksRef.current.set(playable.id, playable);
-              setRegistryVersion((v) => v + 1);
-            }
+            externalTracksRef.current.set(playable.id, playable);
+            setRegistryVersion((v) => v + 1);
           }
         } catch {
           // Graceful fallback below

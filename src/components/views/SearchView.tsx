@@ -15,6 +15,7 @@ import {
 } from '../../data/catalog';
 import type { CollectionTarget, EditorialPlaylist, Track } from '../../types/music';
 import { formatTime, searchCatalog } from '../../utils/musicLogic';
+import { searchItunesTracks } from '../../lib/musicSystem';
 import { Artwork } from '../Artwork';
 
 interface OnlineSearchResult {
@@ -107,10 +108,9 @@ export function SearchView({
     let cancelled = false;
     setSearchingOnline(true);
     const timer = window.setTimeout(() => {
-      fetch(`/api/music/search?q=${encodeURIComponent(trimmed)}`)
-        .then((res) => (res.ok ? res.json() : { results: [] }))
-        .then((data: { results?: OnlineSearchResult[] }) => {
-          if (!cancelled) setOnlineResults(Array.isArray(data.results) ? data.results : []);
+      searchItunesTracks(trimmed, 16)
+        .then((results) => {
+          if (!cancelled) setOnlineResults(results);
         })
         .catch(() => {
           if (!cancelled) setOnlineResults([]);
