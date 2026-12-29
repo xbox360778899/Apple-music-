@@ -1,12 +1,14 @@
 package com.music.spotui.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
@@ -34,12 +37,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -133,7 +138,8 @@ fun MiniPlayer(navController: NavHostController) {
     LaunchedEffect(likeState, songId) {
         isLiked = isSongLiked(context, songId.toString())
     }
-    val currentTrack = miniPlayerViewModel.queue.value.firstOrNull { it.id == songId }
+    val queueSongs = miniPlayerViewModel.queue.value
+    val currentTrack = queueSongs.firstOrNull { it.id == songId }
     var showSavedIn by remember { mutableStateOf(false) }
     if (showSavedIn && currentTrack != null) {
         SavedInSheet(
@@ -147,114 +153,128 @@ fun MiniPlayer(navController: NavHostController) {
         )
     }
 
-
     Column(
         modifier = Modifier
-
-            .padding(13.dp, 0.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(darkVibrantColor)
-            .padding(8.dp, 0.dp)
-            .clipToBounds()
-
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(
+                        darkVibrantColor.copy(alpha = 0.88f),
+                        Color(0xE61C1C1E),
+                    ),
+                ),
+            )
+            .border(
+                width = 0.5.dp,
+                color = Color.White.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(16.dp),
+            )
+            .clipToBounds(),
     ) {
-        Row(horizontalArrangement = Arrangement.SpaceBetween,
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                //.background(Color.Green)
-                .padding(0.dp, 4.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
-                    indication = null
+                    indication = null,
                 ) {
                     navController.navigate(Routes.Player.route)
                 }
-        ){
-
-            Row(horizontalArrangement = Arrangement.Start,
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .width(260.dp)
-                    .clipToBounds()
+                    .weight(1f)
+                    .padding(end = 8.dp),
             ) {
                 GlideImage(
                     modifier = Modifier
-                        .padding(0.dp, 0.dp, 10.dp, 0.dp)
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                    ,
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(10.dp)),
                     model = songCoverUri,
                     contentScale = ContentScale.Crop,
                     failure = placeholder(R.drawable.placeholder),
                     loading = placeholder(R.drawable.placeholder),
-                    contentDescription = ""
+                    contentDescription = songTitle,
                 )
-                Column(
-                    modifier = Modifier
-                        .widthIn(Dp.Unspecified, 200.dp)
-                ) {
-                    Text(text = songTitle, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis )
-                    Text(text = songSinger, color = Color(0xFF98989F), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = songTitle.ifBlank { "Not Playing" },
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = songSinger,
+                        color = Color.White.copy(alpha = 0.65f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
             Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.width(70.dp)
             ) {
-
-                // Plus = save; green check = already saved. A second tap opens the
-                // "Saved in" sheet (Liked Songs + playlists) instead of unliking.
                 if (isLiked) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         tint = AppPalette,
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(21.dp)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
-                                indication = null
+                                indication = null,
                             ) { showSavedIn = true },
                         contentDescription = "Saved",
                     )
                 } else {
                     Icon(
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(21.dp)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
-                                indication = null
+                                indication = null,
                             ) {
                                 addLikedSongId(context, songId.toString())
                                 isLiked = true
                                 miniPlayerViewModel.updateLikeState(!likeState)
-                                // Mirror the like to the real Spotify account.
                                 com.music.spotui.data.api.SpotifySync.setTrackSaved(
-                                    context, currentTrack?.spotifyTrackId.orEmpty(), true)
+                                    context,
+                                    currentTrack?.spotifyTrackId.orEmpty(),
+                                    true,
+                                )
                             },
                         painter = painterResource(id = R.drawable.ic_add),
-                        tint = Color.White,
+                        tint = Color.White.copy(alpha = 0.85f),
                         contentDescription = "Add",
                     )
                 }
-
 
                 Icon(
                     painter = if (songPlayingState)
                         painterResource(id = R.drawable.ic_playing)
                     else
-                        painterResource(id = R.drawable.play_svgrepo_com)
-                    ,
-                    contentDescription = "",
+                        painterResource(id = R.drawable.play_svgrepo_com),
+                    contentDescription = if (songPlayingState) "Pause" else "Play",
                     tint = Color.White,
                     modifier = Modifier
-                        .size(36.dp)
-                        .padding(5.dp, 0.dp)
+                        .size(26.dp)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
-                            indication = null
+                            indication = null,
                         ) {
                             if (songPlayingState) {
                                 SongPlayer.pause()
@@ -265,7 +285,7 @@ fun MiniPlayer(navController: NavHostController) {
                                     false,
                                     songId,
                                     songIndex,
-                                    songAlbum
+                                    songAlbum,
                                 )
                             } else {
                                 SongPlayer.play()
@@ -276,37 +296,39 @@ fun MiniPlayer(navController: NavHostController) {
                                     true,
                                     songId,
                                     songIndex,
-                                    songAlbum
+                                    songAlbum,
                                 )
                             }
-                        }
+                        },
+                )
+
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_player_skip),
+                    contentDescription = "Next",
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            if (queueSongs.isNotEmpty()) {
+                                miniPlayerViewModel.playNextSongs(queueSongs, context)
+                            }
+                        },
                 )
             }
-
-
         }
 
-
-        CustomSlider(
-            value = songProgress,
-            onValueChange = { newValue ->
-                SongPlayer.seekTo((newValue * SongPlayer.getDuration()).toLong())
-            },
-            valueRange = 0f..1f,
-            steps = 0,
+        LinearProgressIndicator(
+            progress = { songProgress.coerceIn(0f, 1f) },
             modifier = Modifier
                 .fillMaxWidth()
-            ,
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = Color.White,
-                inactiveTrackColor = Color.Gray
-            )
+                .height(2.dp),
+            color = Color.White.copy(alpha = 0.85f),
+            trackColor = Color.White.copy(alpha = 0.14f),
         )
     }
-
-
-
 }
 
 

@@ -4,14 +4,19 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -22,9 +27,11 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -33,8 +40,6 @@ import com.music.spotui.ui.components.MiniPlayer
 import com.music.spotui.ui.theme.AppPalette
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-
-import androidx.compose.foundation.layout.navigationBarsPadding
 
 class NoRippleInteractionSource : MutableInteractionSource {
 
@@ -46,77 +51,89 @@ class NoRippleInteractionSource : MutableInteractionSource {
 }
 
 @Composable
-fun MainBottomNavigation(navController: NavHostController, bottomBarState: MutableState<Boolean>, bottomBarPlayerState : MutableState<Boolean>) {
-
+fun MainBottomNavigation(
+    navController: NavHostController,
+    bottomBarState: MutableState<Boolean>,
+    bottomBarPlayerState: MutableState<Boolean>,
+) {
     val navItems = listOf(
         Routes.Home,
         Routes.Search,
-        Routes.Library
+        Routes.Library,
     )
+
     AnimatedVisibility(
         visible = bottomBarState.value,
         enter = slideInVertically(initialOffsetY = { it }),
         exit = slideOutVertically(targetOffsetY = { it }),
-        content = {
-            Box(
-                contentAlignment = Alignment.BottomCenter,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color(0xF2000000)
-                            ),
-                            startY = 0f
-                        )
-                    )
-            ) {
+    ) {
+        Box(
+            contentAlignment = Alignment.BottomCenter,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color(0xD9000000),
+                            Color(0xF50A0A0C),
+                        ),
+                    ),
+                ),
+        ) {
+            Column(modifier = Modifier.navigationBarsPadding()) {
+                AnimatedVisibility(
+                    visible = bottomBarPlayerState.value,
+                    enter = slideInVertically(initialOffsetY = { it }),
+                    exit = slideOutVertically(targetOffsetY = { it }),
+                ) {
+                    Box(modifier = Modifier.padding(bottom = 8.dp)) {
+                        MiniPlayer(navController)
+                    }
+                }
 
-                Column(modifier = Modifier.navigationBarsPadding()) {
-
-                    AnimatedVisibility(
-                        visible = bottomBarPlayerState.value,
-                        enter = slideInVertically(initialOffsetY = { it }),
-                        exit = slideOutVertically(targetOffsetY = { it }),
-                        content = {
-                            MiniPlayer(navController)
-                        }
-                    )
-
-
-
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color(0xE8161618))
+                        .border(
+                            width = 0.5.dp,
+                            color = Color.White.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(24.dp),
+                        ),
+                ) {
                     NavigationBar(
                         modifier = Modifier
-                            .offset(y = 10.dp)
-                            .padding(30.dp, 0.dp)
-                            .fillMaxWidth(),
-                        containerColor = Color(0xE6111113),
-                        windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
+                            .fillMaxWidth()
+                            .height(64.dp),
+                        containerColor = Color.Transparent,
+                        tonalElevation = 0.dp,
+                        windowInsets = WindowInsets(0, 0, 0, 0),
                     ) {
                         val navStack by navController.currentBackStackEntryAsState()
                         val currentRoute = navStack?.destination?.route
 
                         navItems.forEach { item ->
+                            val selected = currentRoute == item.route
                             NavigationBarItem(
-                                selected = currentRoute == item.route,
+                                selected = selected,
                                 icon = {
                                     Icon(
-                                        painter = painterResource(
-                                            id = item.icon
-                                        ), contentDescription = "home"
+                                        painter = painterResource(id = item.icon),
+                                        contentDescription = item.label,
+                                        modifier = Modifier.size(22.dp),
                                     )
                                 },
                                 label = {
-                                    if (currentRoute == item.route) {
-                                        Text(color = AppPalette, text = item.label, fontSize = 11.sp)
-                                    } else {
-                                        Text(
-                                            color = Color(0xFF98989F),
-                                            text = item.label,
-                                            fontSize = 11.sp
-                                        )
-                                    }
+                                    Text(
+                                        text = if (item == Routes.Home) "Listen Now" else item.label,
+                                        color = if (selected) AppPalette else Color(0xFF98989F),
+                                        fontSize = 10.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        maxLines = 1,
+                                    )
                                 },
                                 onClick = {
                                     navController.navigate(item.route) {
@@ -132,20 +149,14 @@ fun MainBottomNavigation(navController: NavHostController, bottomBarState: Mutab
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = AppPalette,
                                     unselectedIconColor = Color(0xFF98989F),
-                                    indicatorColor = Color.Transparent
-                                )
+                                    indicatorColor = Color.Transparent,
+                                ),
                             )
-
                         }
                     }
-
-
-
                 }
-
-
-
+                Spacer(modifier = Modifier.height(2.dp))
             }
         }
-    )
+    }
 }

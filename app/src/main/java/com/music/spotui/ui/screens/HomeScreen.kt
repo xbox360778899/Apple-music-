@@ -182,8 +182,8 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel) {
     }
 }
 
-/** Spotify-style top row: profile avatar on the left (opens Settings, like the
- *  official app's profile drawer), then the filter pills — one single row. */
+/** Apple Music-style top header: bold "Listen Now" title, update pill + profile avatar,
+ *  and scrollable quick-access chips below (existing routes preserved). */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun HomeHeaderRow(navController: NavController) {
@@ -191,59 +191,79 @@ private fun HomeHeaderRow(navController: NavController) {
     androidx.compose.runtime.LaunchedEffect(Unit) {
         com.music.spotui.data.api.ProfileCache.ensure(context)
     }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    val avatarUrl = com.music.spotui.data.api.ProfileCache.imageUrl
+    val initial = com.music.spotui.data.api.ProfileCache.name
+        ?.trim()?.firstOrNull()?.uppercase() ?: "A"
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 26.dp, bottom = 8.dp),
+            .padding(top = 22.dp, bottom = 10.dp),
     ) {
-        val avatarUrl = com.music.spotui.data.api.ProfileCache.imageUrl
-        val initial = com.music.spotui.data.api.ProfileCache.name
-            ?.trim()?.firstOrNull()?.uppercase() ?: "•"
-        Box(
-            contentAlignment = Alignment.Center,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
-                .padding(start = 16.dp)
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFE8622C))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { navController.navigate(Routes.Settings.route) },
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
         ) {
-            if (avatarUrl != null) {
-                GlideImage(
-                    model = avatarUrl,
-                    contentScale = ContentScale.Crop,
-                    contentDescription = "Profile",
-                    modifier = Modifier.size(34.dp),
-                )
-            } else {
-                Text(
-                    text = initial,
-                    color = Color.Black,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                )
+            Text(
+                text = "Listen Now",
+                color = Color.White,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.8).sp,
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                UpdateButton()
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(AppPalette.copy(alpha = 0.22f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { navController.navigate(Routes.Settings.route) },
+                ) {
+                    if (avatarUrl != null) {
+                        GlideImage(
+                            model = avatarUrl,
+                            contentScale = ContentScale.Crop,
+                            contentDescription = "Profile",
+                            modifier = Modifier.size(36.dp),
+                        )
+                    } else {
+                        Text(
+                            text = initial,
+                            color = AppPalette,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
             }
         }
-        // Scrolls sideways if the pills don't fit, like Spotify's.
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .weight(1f)
+                .fillMaxWidth()
                 .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-                .padding(start = 12.dp, end = 8.dp),
+                .padding(horizontal = 16.dp),
         ) {
-            // Home is the music view, so "Music" is the selected (green) pill.
-            HomePill("Music", selected = true) {}
+            HomePill("For You", selected = true) {}
             HomePill("Wrapped") { navController.navigate(Routes.Wrapped.route) }
             HomePill("Local files") { navController.navigate(Routes.LocalFiles.route) }
             HomePill("History") { navController.navigate(Routes.History.route) }
         }
-        Box(Modifier.padding(end = 16.dp)) { UpdateButton() }
     }
 }
 
@@ -252,12 +272,17 @@ private fun HomePill(label: String, selected: Boolean = false, onClick: () -> Un
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) Color(0xFFFA2D48) else Color(0xFF1C1C1E))
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (selected) AppPalette else Color(0xFF1C1C1E))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
-        Text(text = label, color = if (selected) Color.Black else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(
+            text = label,
+            color = if (selected) Color.White else Color(0xFFE5E5EA),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -298,10 +323,10 @@ private fun UpdateButton() {
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(
-            text = if (found != null) "Update ${found.version}" else "Spotui $current",
-            color = if (found != null) Color.Black else Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
+            text = if (found != null) "Update ${found.version}" else "Apple Music $current",
+            color = if (found != null) Color.White else Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
