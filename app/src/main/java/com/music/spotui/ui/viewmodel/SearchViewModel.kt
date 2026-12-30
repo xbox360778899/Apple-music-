@@ -129,31 +129,7 @@ class SearchViewModel @Inject constructor(
                     .also { android.util.Log.d(TAG, "'$query': YouTube ${it.size} hits in ${System.currentTimeMillis() - t0} ms") }
             }
 
-            // Step 3: If Apple Music API (MusicKit) Developer Token is configured, fetch official catalog metadata.
-            val amDeferred = if (com.music.spotui.data.applemusic.AppleMusicTokenStore.isConfigured(appContext)) {
-                async {
-                    com.music.spotui.data.applemusic.AppleMusicApi.fetchCatalogSearch(appContext, query)
-                        .also { android.util.Log.d(TAG, "'$query': Apple Music ${it.size} hits in ${System.currentTimeMillis() - t0} ms") }
-                }
-            } else null
-
-            val amTracks = amDeferred?.let { withTimeoutOrNull(YT_WAIT_MS) { it.await() } }.orEmpty()
-            if (amTracks.isNotEmpty()) {
-                val mapped = amTracks.map { track ->
-                    com.music.spotui.data.applemusic.AppleMusicRepository.toPlayableSongCached(appContext, track)
-                }
-                currentSongState.registerForPlayback(mapped)
-                publish(Response.Success(SearchResults(songs = mapped)))
-                // Match top Apple Music tracks to YouTube videoIds in the background for instant playback.
-                launch(Dispatchers.IO) {
-                    amTracks.take(5).forEach { track ->
-                        com.music.spotui.data.applemusic.AppleMusicTrackMatcher.matchToYouTubeVideoId(appContext, track)
-                    }
-                }
-                return@launch
-            }
-
-            // Step 4: Serve live YouTube/InnerTube results directly when no catalog backend returned hits.
+            // Step 3: Serve live YouTube/InnerTube results directly when no catalog backend returned hits.
             val ytList = withTimeoutOrNull(YT_WAIT_MS) { ytDeferred.await() }.orEmpty()
             if (ytList.isNotEmpty()) {
                 val mapped = ytList.map { item ->

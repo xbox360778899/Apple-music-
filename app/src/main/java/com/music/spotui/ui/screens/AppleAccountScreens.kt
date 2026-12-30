@@ -79,7 +79,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.music.spotui.R
-import com.music.spotui.data.applemusic.AppleMusicTokenStore
 import com.music.spotui.data.preferences.AppleAccountStore
 import com.music.spotui.data.preferences.CROSSFADE_MAX_MS
 import com.music.spotui.data.preferences.LocalPlaylistsStore
@@ -99,6 +98,7 @@ import com.music.spotui.data.preferences.setDownloadQuality
 import com.music.spotui.data.preferences.setWifiQuality
 import com.music.spotui.data.api.SpotifySession
 import com.music.spotui.ui.navigation.Routes
+import com.music.spotui.ui.navigation.loginRoute
 import com.music.spotui.ui.navigation.playlistRoute
 import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.theme.AppleThemeController
@@ -151,7 +151,9 @@ fun AppleLoginScreen(navController: NavController) {
         }
     }
 
-    // Native Android Google account chooser — requires zero extra Gradle dependencies or permissions on API 26+.
+    // Native Android Google account chooser — lists all Google IDs on the device
+    // and then opens direct Google OAuth inside the Apple Music Account sheet so
+    // the catalog/Spotify session actually connects.
     val googlePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -164,7 +166,15 @@ fun AppleLoginScreen(navController: NavController) {
                     .filter { it.isNotBlank() }
                     .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
                     .ifBlank { "Apple Music Listener" }
-                completeAndEnterHome(derivedName, email, "google", selectedColor)
+                AppleAccountStore.signIn(
+                    context = context,
+                    name = derivedName,
+                    email = email,
+                    plan = existing.plan.ifBlank { AppleAccountStore.plans.first() },
+                    avatarColorHex = selectedColor,
+                    authProvider = "google",
+                )
+                navController.navigate(loginRoute(email = email, autoGoogle = true))
             } else {
                 showGoogleEmailDialog = true
             }
@@ -228,7 +238,15 @@ fun AppleLoginScreen(navController: NavController) {
                                 .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
                                 .ifBlank { "Apple Music Listener" }
                             showGoogleEmailDialog = false
-                            completeAndEnterHome(derivedName, trimmed, "google", selectedColor)
+                            AppleAccountStore.signIn(
+                                context = context,
+                                name = derivedName,
+                                email = trimmed,
+                                plan = existing.plan.ifBlank { AppleAccountStore.plans.first() },
+                                avatarColorHex = selectedColor,
+                                authProvider = "google",
+                            )
+                            navController.navigate(loginRoute(email = trimmed, autoGoogle = true))
                         } else {
                             Toast.makeText(context, "Enter a valid Google email", Toast.LENGTH_SHORT).show()
                         }
@@ -654,7 +672,6 @@ fun AppleProfileScreen(navController: NavController) {
         downloadEntries.sumOf { (_, path) -> runCatching { File(path).length() }.getOrDefault(0L) }
     }
     var cacheBytes by remember { mutableStateOf(dirSizeBytes(context.cacheDir)) }
-    val amCreds = AppleMusicTokenStore.get(context)
     var hasMusicAccount by remember { mutableStateOf(SpotifySession.spDc(context).isNotBlank()) }
 
     var wifiQ by remember { mutableStateOf(getWifiQuality(context)) }
@@ -894,45 +911,6 @@ fun AppleProfileScreen(navController: NavController) {
                     )
                     Spacer(Modifier.width(6.dp))
                     Text("Active", color = Color(0xFF248A3D), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-
-                HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 62.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { navController.navigate(Routes.AppleMusicSettings.route) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(AppPalette),
-                    ) {
-                        Icon(Icons.Default.Favorite, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Apple Music API (MusicKit)", color = onBg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            when {
-                                amCreds.hasUserToken -> "Active · Catalog + User Library synced"
-                                amCreds.hasDeveloperToken -> "Catalog active · Add User Token for library"
-                                else -> "Not configured — Local / Guest Mode"
-                            },
-                            color = secondary,
-                            fontSize = 12.sp,
-                        )
-                    }
-                    Text(
-                        text = if (amCreds.hasDeveloperToken) "Manage" else "Configure",
-                        color = if (amCreds.hasDeveloperToken) Color(0xFF248A3D) else AppPalette,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
                 }
 
                 HorizontalDivider(color = dividerColor, thickness = 0.5.dp, modifier = Modifier.padding(start = 62.dp))

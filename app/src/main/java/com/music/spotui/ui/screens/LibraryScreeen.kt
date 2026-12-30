@@ -74,9 +74,6 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.music.spotui.data.api.Api
 import com.music.spotui.data.api.Response
-import com.music.spotui.data.applemusic.AppleMusicApi
-import com.music.spotui.data.applemusic.AppleMusicPlaylist
-import com.music.spotui.data.applemusic.AppleMusicTokenStore
 import com.music.spotui.data.entity.AccountModel
 import com.music.spotui.R
 import com.music.spotui.data.entity.LibraryEntry
@@ -100,22 +97,6 @@ fun LibraryScreen(navController: NavController) {
     val context = LocalContext.current
     val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
     val localPlaylists = com.music.spotui.data.preferences.LocalPlaylistsStore.getAll(context)
-    val amCreds = AppleMusicTokenStore.credentials
-    var amPlaylists by remember { mutableStateOf<List<AppleMusicPlaylist>>(emptyList()) }
-    var amSongsCount by remember { mutableStateOf(0) }
-    var amLoading by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(amCreds) {
-        if (amCreds.hasUserToken) {
-            amLoading = true
-            amPlaylists = AppleMusicApi.fetchLibraryPlaylists(context)
-            amSongsCount = AppleMusicApi.fetchLibrarySongs(context).size
-            amLoading = false
-        } else {
-            amPlaylists = emptyList()
-            amSongsCount = 0
-            amLoading = false
-        }
-    }
     // Layout toggle: rows or a 3-column grid, persisted across runs.
     var gridView by remember { mutableStateOf(isLibraryGridView(context)) }
     var searchActive by remember { mutableStateOf(false) }
@@ -297,16 +278,6 @@ fun LibraryScreen(navController: NavController) {
             }
         }
 
-        val amAsEntries = amPlaylists.map { pl ->
-            LibraryEntry(
-                spotifyId = pl.id,
-                name = pl.name,
-                subtitle = if (pl.description.isNotBlank()) pl.description else "Playlist • Apple Music",
-                coverUri = pl.artworkUrl,
-                isPlaylist = true,
-                artists = pl.curatorName.ifBlank { "Apple Music" },
-            )
-        }
         val localAsEntries = localPlaylists.map { pl ->
             LibraryEntry(
                 spotifyId = pl.id,
@@ -317,20 +288,17 @@ fun LibraryScreen(navController: NavController) {
                 artists = "Apple Music",
             )
         }
-        val mergedEntries = (localAsEntries + amAsEntries).distinctBy { it.spotifyId }
-        val filteredEntries = if (searchQuery.isBlank()) mergedEntries
-            else mergedEntries.filter {
+        val filteredEntries = if (searchQuery.isBlank()) localAsEntries
+            else localAsEntries.filter {
                 it.name.contains(searchQuery, ignoreCase = true) ||
                     it.subtitle.contains(searchQuery, ignoreCase = true)
             }
         val emptyArtists = emptyList<com.music.spotui.data.entity.ArtistsModel>()
 
-        when {
-            amLoading && mergedEntries.isEmpty() -> {
-                LibrarySkeleton(PaddingValues(0.dp))
-            }
-            gridView -> LibraryGridScreen(PaddingValues(0.dp), filteredEntries, emptyArtists, navController)
-            else -> SumUpLibraryScreen(PaddingValues(0.dp), filteredEntries, emptyArtists, navController, amSongsCount = amSongsCount)
+        if (gridView) {
+            LibraryGridScreen(PaddingValues(0.dp), filteredEntries, emptyArtists, navController)
+        } else {
+            SumUpLibraryScreen(PaddingValues(0.dp), filteredEntries, emptyArtists, navController)
         }
     }
 }
@@ -353,7 +321,6 @@ fun SumUpLibraryScreen(
     entries: List<LibraryEntry>,
     followedArtists: List<com.music.spotui.data.entity.ArtistsModel>,
     navController: NavController,
-    amSongsCount: Int = 0,
 ) {
     val bg = MaterialTheme.colorScheme.background
     val onBg = MaterialTheme.colorScheme.onBackground
@@ -365,7 +332,7 @@ fun SumUpLibraryScreen(
     val historyCount = remember { com.music.spotui.data.preferences.getListeningHistory(context).size }
     val localCount = remember { com.music.spotui.data.preferences.getLocalTracks(context).size }
     val downloadedCount = remember { com.music.spotui.data.preferences.getDownloadedSongs(context).size }
-    val likedCount = remember { com.music.spotui.data.preferences.getLikedSongIds(context).size } + amSongsCount
+    val likedCount = remember { com.music.spotui.data.preferences.getLikedSongIds(context).size }
     val playlistCount = entries.count { it.isPlaylist && it.spotifyId != Api.HomeCache.LIKED_SONGS_ID && it.spotifyId != Api.HomeCache.DOWNLOADS_ID }
 
     LazyColumn(

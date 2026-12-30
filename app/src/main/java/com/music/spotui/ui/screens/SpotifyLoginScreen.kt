@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Bitmap
 import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -46,6 +48,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -69,18 +72,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Apple Music-styled OAuth sheet for connecting the silent catalog/metadata
- * Music Account backend. Presents Apple Music chrome (pure white/black surface,
- * Apple Music logo, #FA2D48 accents, close button) over the in-app WebView.
- * Audio playback and downloads remain on YouTube/InnerTube + FLAC fallback.
+ * Apple Music-styled OAuth sheet for connecting the silent catalog/library backend.
+ *
+ * Key behaviors:
+ * - Preserves WebView cookies/WebStorage across visits so saved Google IDs remain
+ *   visible in the account chooser instead of forcing a blank re-login each time.
+ * - Scopes layout CSS strictly to `accounts.spotify.com` / `open.spotify.com` so
+ *   Google's own sign-in screen renders cleanly without overlapping logos/text.
+ * - When launched from "Continue with Google", automatically triggers Google OAuth
+ *   on the login page and pre-fills the selected Google email address.
+ * - Audio playback and downloads always remain on YouTube/InnerTube + FLAC fallback.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun SpotifyLoginScreen(navController: NavController) {
+fun SpotifyLoginScreen(
+    navController: NavController,
+    initialGoogleEmail: String = "",
+    autoGoogle: Boolean = false,
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -90,6 +104,8 @@ fun SpotifyLoginScreen(navController: NavController) {
 
     val pageReady = remember { AtomicBoolean(false) }
     val tokenFetchStarted = remember { AtomicBoolean(false) }
+    val autoGoogleClicked = remember { AtomicBoolean(false) }
+    val googleEmailPrefilled = remember { AtomicBoolean(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     // Detach off-screen playback WebView so it doesn't interfere with sign-in touches.
@@ -113,7 +129,11 @@ fun SpotifyLoginScreen(navController: NavController) {
             val spDc = extractCookie("sp_dc")
             if (!spDc.isNullOrBlank() && tokenFetchStarted.compareAndSet(false, true)) {
                 finishLogin(
-                    webViewRef, context as Activity, scope,
+                    view = webViewRef,
+                    activity = context as Activity,
+                    scope = scope,
+                    authProvider = if (autoGoogle) "google" else "music_account",
+                    fallbackEmail = initialGoogleEmail,
                     setProcessing = { isProcessing = it },
                     setStatus = { statusMessage = it },
                     setError = { hasError = it },
@@ -131,13 +151,21 @@ fun SpotifyLoginScreen(navController: NavController) {
 
     Box(modifier = Modifier.fillMaxSize().background(bg)) {
         AndroidView(
-            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 72.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(top = 69.dp)
+                .imePadding(),
             factory = { ctx ->
                 val cookieManager = CookieManager.getInstance()
                 cookieManager.setAcceptCookie(true)
-                cookieManager.removeAllCookies(null)
-                cookieManager.flush()
-                android.webkit.WebStorage.getInstance().deleteAllData()
+                // Only drop any stale/disconnected sp_dc session cookie when opening login.
+                // NEVER wipe all cookies or WebStorage — Google keeps saved account IDs there!
+                if (SpotifySession.spDc(ctx).isBlank()) {
+                    cookieManager.setCookie("https://open.spotify.com", "sp_dc=; Max-Age=0; Path=/")
+                    cookieManager.setCookie("https://accounts.spotify.com", "sp_dc=; Max-Age=0; Path=/")
+                    cookieManager.flush()
+                }
 
                 WebView(ctx).apply {
                     webViewRef = this
@@ -153,22 +181,68 @@ fun SpotifyLoginScreen(navController: NavController) {
                     settings.useWideViewPort = true
                     settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                     settings.javaScriptCanOpenWindowsAutomatically = true
+                    settings.setSupportMultipleWindows(false)
                     settings.userAgentString = WebSettings.getDefaultUserAgent(ctx)
                         .replace("; wv", "")
                         .replace(Regex("""Version/\d+(\.\d+)* """), "")
                     hideWebViewIdentity(settings)
-                    clearCache(true)
+
                     val xrwAtStart = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-                    if (xrwAtStart) WebViewCompat.addDocumentStartJavaScript(this, OVERRIDE_REQUESTED_WITH_JS, setOf("https://accounts.spotify.com"))
+                    if (xrwAtStart) {
+                        WebViewCompat.addDocumentStartJavaScript(
+                            this,
+                            OVERRIDE_REQUESTED_WITH_JS,
+                            setOf("https://accounts.spotify.com"),
+                        )
+                    }
 
                     webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                        ): Boolean {
+                            val url = request?.url?.toString().orEmpty()
+                            if (url.startsWith("http://") || url.startsWith("https://")) {
+                                return false
+                            }
+                            return true
+                        }
+
                         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                             pageReady.set(false)
-                            if (!xrwAtStart) view?.evaluateJavascript(OVERRIDE_REQUESTED_WITH_JS, null)
+                            val safeUrl = url.orEmpty()
+                            if (!xrwAtStart && safeUrl.contains("accounts.spotify.com")) {
+                                view?.evaluateJavascript(OVERRIDE_REQUESTED_WITH_JS, null)
+                            }
                         }
+
                         override fun onPageFinished(view: WebView?, url: String?) {
                             pageReady.set(true)
-                            view?.let(::fixSpotifyLoginLayout)
+                            CookieManager.getInstance().flush()
+                            val safeUrl = url.orEmpty()
+                            when {
+                                safeUrl.contains("accounts.spotify.com") -> {
+                                    view?.let(::fixSpotifyLoginLayout)
+                                    if (autoGoogle && autoGoogleClicked.compareAndSet(false, true)) {
+                                        view?.postDelayed({
+                                            view.evaluateJavascript(CLICK_GOOGLE_BUTTON_JS, null)
+                                        }, 350)
+                                    }
+                                }
+                                safeUrl.contains("open.spotify.com") -> {
+                                    // Give CookieManager a beat to commit sp_dc; poll loop finishes sign-in.
+                                    CookieManager.getInstance().flush()
+                                }
+                                safeUrl.contains("accounts.google.com") -> {
+                                    // NEVER apply Spotify CSS overrides on Google's page (fixes overlapped logo/text).
+                                    if (initialGoogleEmail.isNotBlank() && googleEmailPrefilled.compareAndSet(false, true)) {
+                                        val quotedEmail = JSONObject.quote(initialGoogleEmail.trim())
+                                        view?.postDelayed({
+                                            view.evaluateJavascript(buildPrefillGoogleEmailJs(quotedEmail), null)
+                                        }, 450)
+                                    }
+                                }
+                            }
                         }
                     }
                     loadUrl(SpotifyAuth.LOGIN_URL)
@@ -176,7 +250,7 @@ fun SpotifyLoginScreen(navController: NavController) {
             },
         )
 
-        // Apple Music Account header sheet chrome (zero third-party branding).
+        // Apple Music Account sheet header chrome (zero third-party branding).
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -219,13 +293,18 @@ fun SpotifyLoginScreen(navController: NavController) {
                         letterSpacing = (-0.3).sp,
                     )
                     Text(
-                        text = if (isProcessing) statusMessage.ifBlank { "Connecting account…" }
-                               else "Secure catalog & library sign-in",
+                        text = when {
+                            isProcessing -> statusMessage.ifBlank { "Connecting account…" }
+                            autoGoogle && initialGoogleEmail.isNotBlank() -> "Continue with $initialGoogleEmail"
+                            autoGoogle -> "Continue with Google"
+                            else -> "Secure catalog & library sign-in"
+                        },
                         color = if (hasError) Color(0xFFFF3B30) else secondary,
                         fontFamily = SFProText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (isProcessing) {
@@ -306,20 +385,55 @@ private val OVERRIDE_REQUESTED_WITH_JS = """
     })();
 """.trimIndent()
 
+private val CLICK_GOOGLE_BUTTON_JS = """
+    (function(){
+      var tries = 0;
+      var timer = setInterval(function(){
+        tries++;
+        var btn = document.querySelector('[data-testid="google-login"]')
+          || document.querySelector('a[href*="google"]')
+          || Array.prototype.find.call(document.querySelectorAll('button, a'), function(el){
+               return /continue with google|sign in with google/i.test((el.innerText || '').trim());
+             });
+        if (btn) {
+          clearInterval(timer);
+          btn.click();
+        } else if (tries >= 15) {
+          clearInterval(timer);
+        }
+      }, 300);
+    })();
+""".trimIndent()
+
+private fun buildPrefillGoogleEmailJs(quotedEmail: String): String = """
+    (function(){
+      var email = $quotedEmail;
+      if (!email) return;
+      var input = document.querySelector('input#identifierId') || document.querySelector('input[type="email"]');
+      if (input && !input.value) {
+        var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+        if (setter) setter.call(input, email); else input.value = email;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    })();
+""".trimIndent()
+
 private fun fixSpotifyLoginLayout(webView: WebView) {
     webView.post {
         val viewportHeight = webView.height.coerceAtLeast(1)
         webView.evaluateJavascript(
             """
             (function(){
+              if (location.hostname.indexOf('spotify.com') === -1) return;
               var style = document.getElementById('spotui-login-layout-fix');
               if (!style) {
                 style = document.createElement('style');
                 style.id = 'spotui-login-layout-fix';
                 document.head.appendChild(style);
               }
-              style.textContent = 'html,body,#__next{height:${viewportHeight}px!important;min-height:${viewportHeight}px!important;}' +
-                'main{height:${viewportHeight}px!important;min-height:${viewportHeight}px!important;max-height:none!important;position:relative!important;overflow:auto!important;}';
+              style.textContent = 'html,body,#__next{min-height:${viewportHeight}px!important;}' +
+                'main{min-height:${viewportHeight}px!important;overflow:auto!important;}';
             })();
             """.trimIndent(),
             null,
@@ -342,6 +456,8 @@ private fun finishLogin(
     view: WebView?,
     activity: Activity,
     scope: kotlinx.coroutines.CoroutineScope,
+    authProvider: String,
+    fallbackEmail: String,
     setProcessing: (Boolean) -> Unit,
     setStatus: (String) -> Unit,
     setError: (Boolean) -> Unit,
@@ -373,10 +489,11 @@ private fun finishLogin(
                 AppleAccountStore.signIn(
                     context = activity,
                     name = me?.displayName?.takeIf { it.isNotBlank() } ?: current.name.ifBlank { "Apple Music Listener" },
-                    email = me?.email?.takeIf { it.isNotBlank() } ?: current.email.ifBlank { "listener@icloud.com" },
+                    email = me?.email?.takeIf { it.isNotBlank() }
+                        ?: fallbackEmail.ifBlank { current.email.ifBlank { "listener@icloud.com" } },
                     plan = current.plan.ifBlank { AppleAccountStore.plans.first() },
                     avatarColorHex = current.avatarColorHex,
-                    authProvider = "music_account",
+                    authProvider = authProvider,
                 )
                 withContext(Dispatchers.Main) { setStatus("Connected!") }
                 delay(250)

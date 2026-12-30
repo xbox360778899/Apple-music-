@@ -1152,23 +1152,44 @@ fun PlayerOptionsSheet(
         return
     }
 
+    val isDarkSheet = com.music.spotui.ui.theme.LocalAppleDark.current
+    val sheetBg = if (isDarkSheet) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val cardBg = if (isDarkSheet) Color(0xFF2C2C2E) else Color(0xFFFFFFFF)
+    val onSheet = if (isDarkSheet) Color.White else Color.Black
+    val sheetSecondary = if (isDarkSheet) Color(0xFF98989F) else Color(0xFF6C6C70)
+    val sheetDivider = if (isDarkSheet) Color(0xFF3A3A3C) else Color(0xFFE5E5EA)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF111113),
-        dragHandle = null
+        containerColor = sheetBg,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 6.dp)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(sheetSecondary.copy(alpha = 0.4f)),
+            )
+        },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(bottom = 12.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 18.dp),
         ) {
             if (showAlternativeStream) {
                 AlternativeStreamEditor(
                     currentAlternative = currentAlternative,
                     enabled = currentSong != null,
+                    textColor = onSheet,
+                    secondaryColor = sheetSecondary,
+                    cardBg = cardBg,
                     onBack = { showAlternativeStream = false },
                     onUseYouTube = { text ->
                         val song = currentSong ?: return@AlternativeStreamEditor
@@ -1199,148 +1220,243 @@ fun PlayerOptionsSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp)
+                        .padding(vertical = 10.dp),
                 ) {
                     GlideImage(
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(10.dp)),
+                            .size(54.dp)
+                            .clip(RoundedCornerShape(8.dp)),
                         model = cover,
                         contentScale = ContentScale.Crop,
-                        contentDescription = ""
+                        contentDescription = title,
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        Text(singer, color = Color.Gray, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            color = onSheet,
+                            fontFamily = com.music.spotui.ui.theme.SFProDisplay,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = singer,
+                            color = sheetSecondary,
+                            fontFamily = com.music.spotui.ui.theme.SFProText,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
                     }
                 }
-                androidx.compose.material3.HorizontalDivider(color = Color(0xFF1C1C1E))
 
-                PlayerMenuRow(
-                    icon = Icons.Default.Share,
-                    label = "Share"
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // ── Apple Music 3-tile quick action bar ──
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    // Share the real Spotify track link when we know the id.
-                    val shareText = currentSong?.spotifyTrackId?.takeIf { it.isNotBlank() }
-                        ?.let { "https://open.spotify.com/track/$it" }
-                        ?: "Listening to $title by $singer"
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    PlayerQuickTile(
+                        icon = if (isLiked.value) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        label = if (isLiked.value) "Favorited" else "Favorite",
+                        tint = if (isLiked.value) AppPalette else onSheet,
+                        cardBg = cardBg,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        if (isLiked.value) removeLikedSongId(context, songId.toString())
+                        else addLikedSongId(context, songId.toString())
+                        isLiked.value = isSongLiked(context, songId.toString())
+                        com.music.spotui.data.api.SpotifySync.setTrackSaved(
+                            context, currentSong?.spotifyTrackId.orEmpty(), isLiked.value
+                        )
+                        onDismiss()
                     }
-                    context.startActivity(Intent.createChooser(send, "Share"))
-                    onDismiss()
-                }
-                PlayerMenuRow(
-                    icon = if (downloaded) Icons.Default.CheckCircle else ImageVector.vectorResource(R.drawable.ic_download),
-                    iconTint = if (downloaded) Color(AppPalette.toArgb()) else Color.White,
-                    label = when {
-                        downloaded -> "Downloaded — remove"
-                        downloadingNow -> "Downloading…"
-                        else -> "Download"
-                    },
-                    enabled = currentSong != null && !downloadingNow,
-                ) {
-                    val song = currentSong ?: return@PlayerMenuRow
-                    if (downloaded) {
-                        com.music.spotui.data.preferences.removeDownload(context, song.id.toString())
-                        downloaded = false
-                    } else {
-                        downloadingNow = true
-                        com.music.spotui.di.Downloads.downloadSong(song, context) { ok ->
-                            downloadingNow = false
-                            downloaded = ok
+                    PlayerQuickTile(
+                        icon = Icons.Default.Add,
+                        label = "Playlist",
+                        tint = onSheet,
+                        cardBg = cardBg,
+                        enabled = currentSong != null,
+                        modifier = Modifier.weight(1f),
+                    ) { showSavedIn = true }
+                    PlayerQuickTile(
+                        icon = if (downloaded) Icons.Default.CheckCircle else ImageVector.vectorResource(R.drawable.ic_download),
+                        label = when {
+                            downloaded -> "Saved"
+                            downloadingNow -> "Saving…"
+                            else -> "Download"
+                        },
+                        tint = if (downloaded) AppPalette else onSheet,
+                        cardBg = cardBg,
+                        enabled = currentSong != null && !downloadingNow,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        val song = currentSong ?: return@PlayerQuickTile
+                        if (downloaded) {
+                            com.music.spotui.data.preferences.removeDownload(context, song.id.toString())
+                            downloaded = false
+                        } else {
+                            downloadingNow = true
+                            com.music.spotui.di.Downloads.downloadSong(song, context) { ok ->
+                                downloadingNow = false
+                                downloaded = ok
+                            }
                         }
                     }
                 }
-                PlayerMenuRow(
-                    icon = Icons.Default.PlayArrow,
-                    iconTint = if (currentAlternative != null) Color(AppPalette.toArgb()) else Color.White,
-                    label = if (currentAlternative == null) "Alternative stream" else "Alternative stream set",
-                    enabled = currentSong != null,
-                    trailingArrow = true,
-                ) {
-                    showAlternativeStream = true
-                }
-                PlayerMenuRow(
-                    icon = if (isLiked.value) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    iconTint = if (isLiked.value) Color(AppPalette.toArgb()) else Color.White,
-                    label = if (isLiked.value) "Remove from Liked Songs" else "Add to Liked Songs"
-                ) {
-                    if (isLiked.value) {
-                        removeLikedSongId(context, songId.toString())
-                    } else {
-                        addLikedSongId(context, songId.toString())
-                    }
-                    isLiked.value = isSongLiked(context, songId.toString())
-                    // Mirror the like to the real Spotify account.
-                    com.music.spotui.data.api.SpotifySync.setTrackSaved(
-                        context, currentSong?.spotifyTrackId.orEmpty(), isLiked.value)
-                    onDismiss()
-                }
-                PlayerMenuRow(
-                    icon = Icons.Default.Add,
-                    label = "Add to playlist",
-                    enabled = currentSong != null,
-                    trailingArrow = true,
-                ) {
-                    showSavedIn = true
-                }
-                PlayerMenuRow(
-                    icon = Icons.AutoMirrored.Filled.List,
-                    label = "View queue"
-                ) {
-                    onDismiss()
-                    navController.navigate(Routes.Queue.route)
-                }
-                // Use the track's REAL album (currentSongAlbum is the playing
-                // context — a playlist name would resolve to garbage).
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // ── Grouped Card 1: Queue, Album, Artist ──
                 val realAlbum = currentSong?.album?.ifBlank { null } ?: album
-                PlayerMenuRow(
-                    icon = Icons.Default.PlayArrow,
-                    label = "Go to album",
-                    enabled = realAlbum.isNotBlank()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(cardBg),
                 ) {
-                    onDismiss()
-                    navController.navigate(albumRoute(realAlbum, singer))
-                }
-                PlayerMenuRow(
-                    icon = Icons.Default.Person,
-                    label = "Go to artist",
-                    enabled = singer.isNotBlank()
-                ) {
-                    onDismiss()
-                    playerViewModel.goToArtist(currentSong?.spotifyTrackId.orEmpty(), singer) { route ->
-                        navController.navigate(route)
+                    PlayerMenuRow(
+                        icon = Icons.AutoMirrored.Filled.List,
+                        label = "View Queue",
+                        textColor = onSheet,
+                        iconTint = onSheet,
+                        secondaryColor = sheetSecondary,
+                    ) {
+                        onDismiss()
+                        navController.navigate(Routes.Queue.route)
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = sheetDivider, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                    PlayerMenuRow(
+                        icon = Icons.Default.PlayArrow,
+                        label = "Go to Album",
+                        textColor = onSheet,
+                        iconTint = onSheet,
+                        secondaryColor = sheetSecondary,
+                        enabled = realAlbum.isNotBlank(),
+                        trailingArrow = true,
+                    ) {
+                        onDismiss()
+                        navController.navigate(albumRoute(realAlbum, singer))
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = sheetDivider, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                    PlayerMenuRow(
+                        icon = Icons.Default.Person,
+                        label = "Go to Artist",
+                        textColor = onSheet,
+                        iconTint = onSheet,
+                        secondaryColor = sheetSecondary,
+                        enabled = singer.isNotBlank(),
+                        trailingArrow = true,
+                    ) {
+                        onDismiss()
+                        playerViewModel.goToArtist(currentSong?.spotifyTrackId.orEmpty(), singer) { route ->
+                            navController.navigate(route)
+                        }
                     }
                 }
-                PlayerMenuRow(
-                    icon = Icons.Default.Notifications,
-                    label = "Sleep timer",
-                    trailingArrow = true
-                ) { showSleep = true }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // ── Grouped Card 2: Playback & Share ──
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(cardBg),
+                ) {
+                    PlayerMenuRow(
+                        icon = Icons.Default.PlayArrow,
+                        iconTint = if (currentAlternative != null) AppPalette else onSheet,
+                        textColor = onSheet,
+                        secondaryColor = sheetSecondary,
+                        label = if (currentAlternative == null) "Alternative Stream" else "Alternative Stream Set",
+                        enabled = currentSong != null,
+                        trailingArrow = true,
+                    ) { showAlternativeStream = true }
+                    androidx.compose.material3.HorizontalDivider(color = sheetDivider, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                    PlayerMenuRow(
+                        icon = Icons.Default.Notifications,
+                        label = "Sleep Timer",
+                        textColor = onSheet,
+                        iconTint = onSheet,
+                        secondaryColor = sheetSecondary,
+                        trailingArrow = true,
+                    ) { showSleep = true }
+                    androidx.compose.material3.HorizontalDivider(color = sheetDivider, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                    PlayerMenuRow(
+                        icon = Icons.Default.Share,
+                        label = "Share Song",
+                        textColor = onSheet,
+                        iconTint = AppPalette,
+                        secondaryColor = sheetSecondary,
+                    ) {
+                        val shareText = currentSong?.spotifyTrackId?.takeIf { it.isNotBlank() }
+                            ?.let { "https://open.spotify.com/track/$it" }
+                            ?: "Listening to $title by $singer"
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        context.startActivity(Intent.createChooser(send, "Share"))
+                        onDismiss()
+                    }
+                }
             } else {
-                Text(
-                    "Sleep timer",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(16.dp)
-                )
-                androidx.compose.material3.HorizontalDivider(color = Color(0xFF1C1C1E))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        tint = AppPalette,
+                        contentDescription = "Back",
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clickable { showSleep = false },
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "Sleep Timer",
+                        color = onSheet,
+                        fontFamily = com.music.spotui.ui.theme.SFProDisplay,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
                 val options = listOf(
                     "Off" to 0L,
                     "5 minutes" to 5L,
                     "15 minutes" to 15L,
                     "30 minutes" to 30L,
                     "45 minutes" to 45L,
-                    "1 hour" to 60L
+                    "1 hour" to 60L,
                 )
-                options.forEach { (label, minutes) ->
-                    PlayerMenuRow(icon = Icons.Default.Notifications, label = label) {
-                        SongPlayer.setSleepTimer(minutes * 60_000L)
-                        onDismiss()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(cardBg),
+                ) {
+                    options.forEachIndexed { idx, (label, minutes) ->
+                        PlayerMenuRow(
+                            icon = Icons.Default.Notifications,
+                            label = label,
+                            textColor = onSheet,
+                            iconTint = if (minutes == 0L) sheetSecondary else AppPalette,
+                            secondaryColor = sheetSecondary,
+                        ) {
+                            SongPlayer.setSleepTimer(minutes * 60_000L)
+                            onDismiss()
+                        }
+                        if (idx < options.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(color = sheetDivider, thickness = 0.5.dp, modifier = Modifier.padding(start = 52.dp))
+                        }
                     }
                 }
             }
@@ -1349,9 +1465,50 @@ fun PlayerOptionsSheet(
 }
 
 @Composable
+private fun PlayerQuickTile(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    cardBg: Color,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .height(68.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(cardBg)
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 6.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (enabled) tint else tint.copy(alpha = 0.4f),
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(
+            text = label,
+            color = if (enabled) tint else tint.copy(alpha = 0.4f),
+            fontFamily = com.music.spotui.ui.theme.SFProText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
 fun AlternativeStreamEditor(
     currentAlternative: com.music.spotui.data.preferences.AlternativeStream?,
     enabled: Boolean,
+    textColor: Color = Color.White,
+    secondaryColor: Color = Color(0xFF98989F),
+    cardBg: Color = Color(0xFF2C2C2E),
     onBack: () -> Unit,
     onUseYouTube: (String) -> Unit,
     onPickLocal: () -> Unit,
@@ -1361,26 +1518,27 @@ fun AlternativeStreamEditor(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .padding(vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
-                tint = Color.White,
+                tint = AppPalette,
                 modifier = Modifier
                     .size(24.dp)
                     .clickable { onBack() },
-                contentDescription = null,
+                contentDescription = "Back",
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             Text(
-                "Alternative stream",
-                color = Color.White,
+                "Alternative Stream",
+                color = textColor,
+                fontFamily = com.music.spotui.ui.theme.SFProDisplay,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         Text(
             text = when {
                 currentAlternative == null -> "No alternative stream set"
@@ -1388,18 +1546,20 @@ fun AlternativeStreamEditor(
                 currentAlternative.isLocal -> "Current: local file ${currentAlternative.label.ifBlank { currentAlternative.value }}"
                 else -> "Current alternative stream"
             },
-            color = if (currentAlternative == null) Color(0xFF98989F) else Color(AppPalette.toArgb()),
+            color = if (currentAlternative == null) secondaryColor else AppPalette,
+            fontFamily = com.music.spotui.ui.theme.SFProText,
             fontSize = 13.sp,
             maxLines = 2,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         OutlinedTextField(
             value = youtubeText,
             onValueChange = { youtubeText = it },
             enabled = enabled,
             singleLine = true,
-            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
-            label = { Text("YouTube link or video ID", color = Color(0xFF98989F)) },
+            shape = RoundedCornerShape(12.dp),
+            textStyle = androidx.compose.ui.text.TextStyle(color = textColor, fontSize = 14.sp),
+            label = { Text("YouTube link or video ID", color = secondaryColor) },
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
@@ -1408,23 +1568,31 @@ fun AlternativeStreamEditor(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(enabled = enabled && youtubeText.isNotBlank(), onClick = { onUseYouTube(youtubeText) }) {
-                Text("Use YouTube", color = if (enabled && youtubeText.isNotBlank()) AppPalette else Color.Gray)
+                Text("Use YouTube", color = if (enabled && youtubeText.isNotBlank()) AppPalette else secondaryColor)
             }
         }
-        PlayerMenuRow(
-            icon = Icons.Default.Add,
-            label = "Use local audio file",
-            enabled = enabled,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(cardBg),
         ) {
-            onPickLocal()
-        }
-        PlayerMenuRow(
-            icon = Icons.Default.CheckCircle,
-            label = "Clear alternative stream",
-            enabled = enabled && currentAlternative != null,
-            iconTint = Color(0xFFE57373),
-        ) {
-            onClear()
+            PlayerMenuRow(
+                icon = Icons.Default.Add,
+                label = "Use local audio file",
+                textColor = textColor,
+                iconTint = textColor,
+                secondaryColor = secondaryColor,
+                enabled = enabled,
+            ) { onPickLocal() }
+            PlayerMenuRow(
+                icon = Icons.Default.CheckCircle,
+                label = "Clear alternative stream",
+                textColor = Color(0xFFFF3B30),
+                iconTint = Color(0xFFFF3B30),
+                secondaryColor = secondaryColor,
+                enabled = enabled && currentAlternative != null,
+            ) { onClear() }
         }
     }
 }
@@ -1434,36 +1602,39 @@ fun PlayerMenuRow(
     icon: ImageVector,
     label: String,
     iconTint: Color = Color.White,
+    textColor: Color = Color.White,
+    secondaryColor: Color = Color.Gray,
     enabled: Boolean = true,
     trailingArrow: Boolean = false,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
     ) {
         Icon(
             imageVector = icon,
-            tint = if (enabled) iconTint else Color.Gray,
-            modifier = Modifier.size(22.dp),
-            contentDescription = null
+            tint = if (enabled) iconTint else secondaryColor.copy(alpha = 0.4f),
+            modifier = Modifier.size(21.dp),
+            contentDescription = null,
         )
-        Spacer(modifier = Modifier.width(20.dp))
+        Spacer(modifier = Modifier.width(14.dp))
         Text(
             text = label,
-            color = if (enabled) Color.White else Color.Gray,
-            fontSize = 15.sp,
-            modifier = Modifier.weight(1f)
+            color = if (enabled) textColor else secondaryColor.copy(alpha = 0.4f),
+            fontFamily = com.music.spotui.ui.theme.SFProText,
+            fontSize = 16.sp,
+            modifier = Modifier.weight(1f),
         )
         if (trailingArrow) {
             Icon(
                 imageVector = Icons.Default.KeyboardArrowRight,
-                tint = Color.Gray,
+                tint = secondaryColor.copy(alpha = 0.6f),
                 modifier = Modifier.size(20.dp),
-                contentDescription = null
+                contentDescription = null,
             )
         }
     }

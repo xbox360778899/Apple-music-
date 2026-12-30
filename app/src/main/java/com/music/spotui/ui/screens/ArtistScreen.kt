@@ -362,7 +362,7 @@ private fun ArtistOverviewContent(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Connect Apple Music API to see full artist catalog",
+                        text = "Connect your Music Account in Account settings to load full artist catalogs.",
                         color = secondary,
                         fontFamily = SFProText,
                         fontSize = 14.sp,
@@ -373,11 +373,11 @@ private fun ArtistOverviewContent(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(AppleMusicRed)
-                            .clickable { navController.navigate(Routes.AppleMusicSettings.route) }
+                            .clickable { navController.navigate(Routes.Profile.route) }
                             .padding(horizontal = 20.dp, vertical = 10.dp),
                     ) {
                         Text(
-                            text = "Apple Music API Settings",
+                            text = "Account Settings",
                             color = Color.White,
                             fontFamily = SFProText,
                             fontSize = 14.sp,

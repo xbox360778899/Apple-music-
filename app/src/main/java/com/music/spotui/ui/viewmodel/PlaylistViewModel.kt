@@ -75,41 +75,6 @@ class PlaylistViewModel @Inject constructor(
             }
             return
         }
-        if (com.music.spotui.data.applemusic.isApplePlaylistId(playlistId)) {
-            if (playlistKey == playlistId) return
-            playlistKey = playlistId
-            _playlist.value = Response.Loading()
-            _songs.value = Response.Loading()
-            viewModelScope.launch(Dispatchers.IO) {
-                val amTracks = com.music.spotui.data.applemusic.AppleMusicApi
-                    .fetchLibraryPlaylistTracks(appContext, playlistId)
-                val cachedSongs = amTracks.map { t ->
-                    com.music.spotui.data.applemusic.AppleMusicRepository.toPlayableSongCached(appContext, t)
-                }
-                val meta = AlbumsModel(
-                    id = playlistId.hashCode() and 0x7fffffff,
-                    artists = "Apple Music",
-                    coverUri = amTracks.firstOrNull()?.artworkUrl.orEmpty(),
-                    name = "Apple Music Playlist",
-                    time = "${amTracks.size} ${if (amTracks.size == 1) "song" else "songs"}",
-                )
-                _playlist.value = Response.Success(meta)
-                _songs.value = Response.Success(cachedSongs)
-                if (cachedSongs.isNotEmpty()) {
-                    currentSongState.registerForPlayback(cachedSongs)
-                    // Resolve ISRC / metadata -> YouTube videoIds for top tracks in background.
-                    val resolved = amTracks.take(10).map { t ->
-                        com.music.spotui.data.applemusic.AppleMusicRepository.toPlayableSong(appContext, t)
-                    }
-                    val merged = cachedSongs.toMutableList()
-                    resolved.forEachIndexed { idx, s -> merged[idx] = s }
-                    _songs.value = Response.Success(merged)
-                    currentSongState.registerForPlayback(merged)
-                    com.music.spotui.di.SongPlayer.warmMatches(merged.map { s -> s.url }, appContext, first = true)
-                }
-            }
-            return
-        }
         if (playlistKey == playlistId) return
         playlistKey = playlistId
         viewModelScope.launch(Dispatchers.IO) {

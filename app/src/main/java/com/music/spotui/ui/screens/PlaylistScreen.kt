@@ -1,6 +1,5 @@
 package com.music.spotui.ui.screens
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,17 +8,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,8 +28,10 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,16 +45,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -65,8 +70,10 @@ import com.music.spotui.data.entity.AlbumsModel
 import com.music.spotui.di.Palette
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.components.Loader
-import com.music.spotui.ui.theme.AppBackground
-import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.AppleMusicRed
+import com.music.spotui.ui.theme.LocalAppleDark
+import com.music.spotui.ui.theme.SFProDisplay
+import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.PlaylistViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalGlideComposeApi::class, ExperimentalFoundationApi::class)
@@ -77,6 +84,13 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
     val songsResp by playlistViewModel.songs.collectAsState()
     val playlistResp by playlistViewModel.playlist.collectAsState()
     val context = LocalContext.current
+
+    val isDark = LocalAppleDark.current
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val pillBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
 
     LaunchedEffect(playlistId) {
         playlistViewModel.loadPlaylist(playlistId)
@@ -91,7 +105,6 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
             name = playlistName,
             time = "",
         )
-
 
     var menuSong by remember { mutableStateOf<com.music.spotui.data.entity.SongsModel?>(null) }
     menuSong?.let { sel ->
@@ -113,190 +126,261 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
     }
 
     Surface(
+        color = bg,
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(bg),
     ) {
         if (songsResp is Response.Loading && playlistResp is Response.Loading) {
             Loader()
             return@Surface
         }
 
-        var dominentColor by remember { mutableStateOf(Color(AppBackground.toArgb())) }
+        var dominantColor by remember { mutableStateOf(bg) }
         Palette().extractSecondColorFromCoverUrl(context = context, playlist.coverUri) { color ->
-            dominentColor = color
+            dominantColor = color
         }
+
+        var askDownloadAll by remember { mutableStateOf(false) }
+        val playlistDownloaded = remember(songs) {
+            songs.isNotEmpty() && com.music.spotui.di.Downloads.allDownloaded(songs, context)
+        }
+        if (askDownloadAll) {
+            com.music.spotui.ui.components.ConfirmDownloadAllDialog(
+                songs.size,
+                onDismiss = { askDownloadAll = false },
+            ) {
+                com.music.spotui.di.Downloads.downloadAll(songs, context)
+                android.widget.Toast.makeText(
+                    context,
+                    "Downloading ${songs.size} tracks…",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+
+        val headerTint = if (isDark) dominantColor.copy(alpha = 0.45f) else dominantColor.copy(alpha = 0.16f)
 
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
-                    modifier = Modifier.padding(16.dp, 0.dp),
                     navigationIcon = {
-                        Icon(
-                            modifier = Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { navController.navigateUp() },
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "",
-                            tint = Color.White
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(pillBg.copy(alpha = 0.85f))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { navController.navigateUp() },
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = AppleMusicRed,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
+                    actions = {
+                        if (songs.isNotEmpty()) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .padding(end = 12.dp)
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(pillBg.copy(alpha = 0.85f))
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) {
+                                        if (!playlistDownloaded) askDownloadAll = true
+                                    },
+                            ) {
+                                Icon(
+                                    imageVector = if (playlistDownloaded) {
+                                        Icons.Default.CheckCircle
+                                    } else {
+                                        ImageVector.vectorResource(R.drawable.ic_download)
+                                    },
+                                    contentDescription = "Download playlist",
+                                    tint = AppleMusicRed,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = Color.Transparent,
-                        titleContentColor = Color.White,
                     ),
-                    title = { Text(text = "") }
+                    title = { Text(text = "") },
                 )
-            }
+            },
         ) { innerPadding ->
             LazyColumn(
-                contentPadding = innerPadding,
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = 160.dp,
+                ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(AppBackground.toArgb()))
-                    .consumeWindowInsets(innerPadding)
+                    .background(bg)
+                    .consumeWindowInsets(innerPadding),
             ) {
                 item {
                     Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .fillMaxWidth()
-                            // Minimum, not fixed: a long playlist description used to
-                            // overflow the fixed height and squash the play button.
-                            .heightIn(min = 440.dp)
-                            .padding(bottom = 8.dp)
                             .background(
                                 brush = Brush.verticalGradient(
-                                    colors = listOf(dominentColor, Color(AppBackground.toArgb())),
-                                    startY = -100f,
+                                    colors = listOf(headerTint, bg),
                                 ),
-                            ),
-                        verticalArrangement = Arrangement.Center,
+                            )
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 8.dp, bottom = 20.dp),
                     ) {
-                        Spacer(modifier = Modifier.padding(25.dp))
-
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            GlideImage(
-                                modifier = Modifier.size(230.dp),
-                                model = playlist.coverUri,
-                                failure = placeholder(R.drawable.placeholder),
-                                contentDescription = "",
-                            )
-                        }
-                        Spacer(modifier = Modifier.padding(5.dp))
-                        Text(
-                            modifier = Modifier.padding(20.dp, 5.dp, 0.dp, 0.dp),
-                            text = playlist.name.ifBlank { playlistName },
-                            color = Color.White,
-                            fontSize = 23.sp,
-                            fontWeight = FontWeight.Bold
+                        GlideImage(
+                            modifier = Modifier
+                                .size(236.dp)
+                                .shadow(
+                                    elevation = 16.dp,
+                                    shape = RoundedCornerShape(12.dp),
+                                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.5f else 0.16f),
+                                    spotColor = Color.Black.copy(alpha = if (isDark) 0.5f else 0.16f),
+                                )
+                                .clip(RoundedCornerShape(12.dp)),
+                            model = playlist.coverUri,
+                            failure = placeholder(R.drawable.placeholder),
+                            contentScale = ContentScale.Crop,
+                            contentDescription = playlist.name,
                         )
-                        if (playlist.time.isNotBlank()) {
-                            Text(
-                                modifier = Modifier.padding(20.dp, 4.dp, 20.dp, 0.dp),
-                                text = playlist.time,
-                                color = Color.Gray,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        Text(
+                            text = playlist.name.ifBlank { playlistName },
+                            color = onBg,
+                            fontFamily = SFProDisplay,
+                            fontSize = 23.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+
                         if (playlist.artists.isNotBlank()) {
                             val ownerLabel = if (
                                 playlist.artists.equals("Spotify", ignoreCase = true) ||
                                 playlist.artists.equals("Apple Music", ignoreCase = true)
                             ) {
-                                "Curated Playlist"
+                                "Apple Music"
                             } else {
-                                "Playlist • ${playlist.artists}"
+                                playlist.artists
                             }
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                modifier = Modifier.padding(20.dp, 4.dp, 0.dp, 0.dp),
                                 text = ownerLabel,
-                                color = Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
+                                color = AppleMusicRed,
+                                fontFamily = SFProText,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
                             )
                         }
 
-                        if (songs.isNotEmpty()) {
-                            val sortLabels = listOf("Custom order", "Title A-Z", "Title Z-A", "Artist")
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.End,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp, 0.dp, 20.dp, 2.dp),
-                            ) {
-                                Text(
-                                    text = sortLabels[sortOrder],
-                                    color = if (sortOrder == 0) Color.Gray else Color(AppPalette.toArgb()),
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                    ) { sortOrder = (sortOrder + 1) % 4 },
-                                )
-                                Spacer(Modifier.width(2.dp))
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = if (sortOrder == 0) Color.Gray else Color(AppPalette.toArgb()),
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null,
-                                        ) { sortOrder = (sortOrder + 1) % 4 },
-                                )
-                            }
+                        if (playlist.time.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = playlist.time,
+                                color = secondary,
+                                fontFamily = SFProText,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
                         }
 
-                        Row(
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                                .padding(20.dp, 0.dp)
-                        ) {
-                            // Download the whole playlist (all tracks) for offline playback.
-                            var askDownloadAll by remember { mutableStateOf(false) }
-                            var playlistDownloaded by remember(songs) {
-                                mutableStateOf(songs.isNotEmpty() && com.music.spotui.di.Downloads.allDownloaded(songs, context))
-                            }
-                            if (songs.isNotEmpty()) {
-                                Icon(
-                                    imageVector = if (playlistDownloaded)
-                                        Icons.Default.CheckCircle else ImageVector.vectorResource(R.drawable.ic_download),
-                                    tint = if (playlistDownloaded) Color(AppPalette.toArgb()) else Color.White,
+                        // Apple Music Play + Shuffle side-by-side rounded action buttons
+                        if (songs.isNotEmpty()) {
+                            val isPlayingNow = playlistViewModel.currentSongPlayingState.value &&
+                                songs.any { it.id == playlistViewModel.currentSongId.value }
+
+                            Spacer(modifier = Modifier.height(18.dp))
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                // Play / Pause button
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(24.dp)
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(AppleMusicRed)
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null,
                                         ) {
-                                            if (!playlistDownloaded) askDownloadAll = true
+                                            when {
+                                                isPlayingNow -> playlistViewModel.setPlaying(false)
+                                                songs.any { it.id == playlistViewModel.currentSongId.value } ->
+                                                    playlistViewModel.setPlaying(true)
+                                                else -> {
+                                                    playlistViewModel.updateQueue(displaySongs)
+                                                    SongPlayer.playSong(displaySongs[0].url, context)
+                                                    playlistViewModel.updateSongState(
+                                                        displaySongs[0].coverUri,
+                                                        displaySongs[0].title,
+                                                        displaySongs[0].singer,
+                                                        true,
+                                                        displaySongs[0].id,
+                                                        0,
+                                                        playlist.name,
+                                                    )
+                                                }
+                                            }
                                         },
-                                    contentDescription = "Download playlist",
-                                )
-                                if (askDownloadAll) {
-                                    com.music.spotui.ui.components.ConfirmDownloadAllDialog(
-                                        songs.size, onDismiss = { askDownloadAll = false },
-                                    ) {
-                                        com.music.spotui.di.Downloads.downloadAll(songs, context)
-                                        android.widget.Toast.makeText(
-                                            context, "Downloading ${songs.size} tracks…", android.widget.Toast.LENGTH_SHORT,
-                                        ).show()
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            painter = painterResource(
+                                                id = if (isPlayingNow) R.drawable.ic_playing else R.drawable.play_svgrepo_com,
+                                            ),
+                                            contentDescription = if (isPlayingNow) "Pause" else "Play",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = if (isPlayingNow) "Pause" else "Play",
+                                            color = Color.White,
+                                            fontFamily = SFProText,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                // Shuffle-play: start the playlist in random order.
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_player_shuffle),
-                                    tint = Color.White,
+
+                                // Shuffle button
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(24.dp)
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(pillBg)
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null,
@@ -314,51 +398,61 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                                 )
                                             }
                                         },
-                                    contentDescription = "Shuffle play",
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                            }
-                            // Always visible: pause when playing, resume when this
-                            // list's track is paused, otherwise start from the top.
-                            if (songs.isNotEmpty()) {
-                                val playing = playlistViewModel.currentSongPlayingState.value
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(52.dp)
-                                        .clip(RoundedCornerShape(100.dp))
-                                        .background(Color.White)
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null
-                                        ) {
-                                            when {
-                                                playing -> playlistViewModel.setPlaying(false)
-                                                songs.any { it.id == playlistViewModel.currentSongId.value } ->
-                                                    playlistViewModel.setPlaying(true)
-                                                else -> {
-                                                    playlistViewModel.updateQueue(displaySongs)
-                                                    SongPlayer.playSong(displaySongs[0].url, context)
-                                                    playlistViewModel.updateSongState(
-                                                        displaySongs[0].coverUri,
-                                                        displaySongs[0].title,
-                                                        displaySongs[0].singer,
-                                                        true,
-                                                        displaySongs[0].id,
-                                                        0,
-                                                        playlist.name
-                                                    )
-                                                }
-                                            }
-                                        }
                                 ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_player_shuffle),
+                                            contentDescription = "Shuffle",
+                                            tint = AppleMusicRed,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "Shuffle",
+                                            color = AppleMusicRed,
+                                            fontFamily = SFProText,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            val sortLabels = listOf("Custom order", "Title A-Z", "Title Z-A", "Artist")
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = "${songs.size} ${if (songs.size == 1) "song" else "songs"}",
+                                    color = secondary,
+                                    fontFamily = SFProText,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) { sortOrder = (sortOrder + 1) % 4 },
+                                ) {
+                                    Text(
+                                        text = sortLabels[sortOrder],
+                                        color = if (sortOrder == 0) secondary else AppleMusicRed,
+                                        fontFamily = SFProText,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Spacer(Modifier.width(2.dp))
                                     Icon(
-                                        modifier = Modifier.size(25.dp),
-                                        tint = Color.Black,
-                                        painter = painterResource(
-                                            id = if (playing) R.drawable.ic_playing else R.drawable.play_svgrepo_com,
-                                        ),
-                                        contentDescription = if (playing) "Pause" else "Play"
+                                        imageVector = Icons.Default.KeyboardArrowDown,
+                                        contentDescription = null,
+                                        tint = if (sortOrder == 0) secondary else AppleMusicRed,
+                                        modifier = Modifier.size(16.dp),
                                     )
                                 }
                             }
@@ -366,72 +460,106 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                     }
                 }
 
-                // A playlist can hold the same track twice; duplicate keys crash LazyColumn.
-                // Repeats get "#n" so every other key stays stable while pages load.
+                // Hairline divider beneath hero header
+                if (displaySongs.isNotEmpty()) {
+                    item {
+                        HorizontalDivider(
+                            color = dividerColor,
+                            thickness = 0.5.dp,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                    }
+                }
+
+                // Duplicate-safe LazyColumn keys
                 val rowKeys = run {
                     val seen = HashMap<Int, Int>()
-                    displaySongs.map { s -> seen.merge(s.id, 1, Int::plus).let { n -> if (n == 1) "${s.id}" else "${s.id}#$n" } }
+                    displaySongs.map { s ->
+                        seen.merge(s.id, 1, Int::plus).let { n -> if (n == 1) "${s.id}" else "${s.id}#$n" }
+                    }
                 }
                 itemsIndexed(displaySongs, key = { index, _ -> rowKeys[index] }) { index, song ->
                     com.music.spotui.ui.components.SwipeToQueue(song) {
-                    val currentColor = if (song.id == playlistViewModel.currentSongId.value)
-                        Color(AppPalette.toArgb()) else Color.White
+                        val isCurrent = song.id == playlistViewModel.currentSongId.value
+                        val currentColor = if (isCurrent) AppleMusicRed else onBg
 
-                    Row(
-                        horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp, 8.dp)
-                            .combinedClickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onLongClick = { menuSong = song },
-                                onClick = {
-                                    playlistViewModel.updateQueue(displaySongs)
-                                    SongPlayer.playSong(song.url, context)
-                                    playlistViewModel.updateSongState(
-                                        song.coverUri,
-                                        song.title,
-                                        song.singer,
-                                        true,
-                                        song.id,
-                                        index,
-                                        playlist.name
+                        Column {
+                            Row(
+                                horizontalArrangement = Arrangement.Start,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .combinedClickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onLongClick = { menuSong = song },
+                                        onClick = {
+                                            playlistViewModel.updateQueue(displaySongs)
+                                            SongPlayer.playSong(song.url, context)
+                                            playlistViewModel.updateSongState(
+                                                song.coverUri,
+                                                song.title,
+                                                song.singer,
+                                                true,
+                                                song.id,
+                                                index,
+                                                playlist.name,
+                                            )
+                                        },
                                     )
-                                },
-                            )
-                    ) {
-                        GlideImage(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(10.dp)),
-                            model = song.coverUri,
-                            failure = placeholder(R.drawable.placeholder),
-                            contentScale = ContentScale.Crop,
-                            contentDescription = ""
-                        )
-                        Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
-                            Text(
-                                text = song.title,
-                                color = currentColor,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = song.singer,
-                                color = Color.Gray,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1
-                            )
+                                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                            ) {
+                                GlideImage(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                    model = song.coverUri,
+                                    failure = placeholder(R.drawable.placeholder),
+                                    contentScale = ContentScale.Crop,
+                                    contentDescription = song.title,
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .padding(start = 12.dp)
+                                        .weight(1f),
+                                ) {
+                                    Text(
+                                        text = song.title,
+                                        color = currentColor,
+                                        fontFamily = SFProText,
+                                        fontSize = 15.sp,
+                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = song.singer,
+                                        color = secondary,
+                                        fontFamily = SFProText,
+                                        fontSize = 13.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                IconButton(onClick = { menuSong = song }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_dots),
+                                        contentDescription = "More options for ${song.title}",
+                                        tint = secondary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                            if (index < displaySongs.lastIndex) {
+                                HorizontalDivider(
+                                    color = dividerColor,
+                                    thickness = 0.5.dp,
+                                    modifier = Modifier.padding(start = 80.dp, end = 20.dp),
+                                )
+                            }
                         }
                     }
-                    }
                 }
-
-                item { Spacer(modifier = Modifier.padding(80.dp)) }
             }
         }
     }

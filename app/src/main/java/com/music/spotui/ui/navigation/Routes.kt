@@ -27,7 +27,6 @@ sealed class Routes(
     object AppleLogin : Routes(0, "AppleLogin", "applelogin")
     object Profile : Routes(0, "Profile", "profile")
     object Settings : Routes(0, "Settings", "settings")
-    object AppleMusicSettings : Routes(0, "AppleMusicSettings", "applemusicsettings")
     object History : Routes(0, "History", "history")
     object Wrapped : Routes(0, "Wrapped", "wrapped")
     object MornyeVerify : Routes(0, "MornyeVerify", "mornyeverify")
@@ -43,6 +42,10 @@ sealed class Routes(
 /** Builds a Browse-category route carrying the search genre and a display title. */
 fun categoryRoute(genre: String, title: String): String =
     "${Routes.Category.route}/${android.net.Uri.encode(genre)}?title=${android.net.Uri.encode(title)}"
+
+/** Builds the OAuth login route, optionally starting straight into Google sign-in with a pre-filled email. */
+fun loginRoute(email: String = "", autoGoogle: Boolean = false): String =
+    "${Routes.Login.route}?email=${android.net.Uri.encode(email)}&autoGoogle=$autoGoogle"
 
 /** Builds a playlist route carrying the Spotify playlist id (and a display name). */
 fun playlistRoute(id: String, name: String = ""): String =

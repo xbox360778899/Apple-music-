@@ -483,43 +483,6 @@ fun SettingsScreen(navController: NavController) {
                 Text("View", color = AppPalette, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(8.dp))
-            val amCreds = com.music.spotui.data.applemusic.AppleMusicTokenStore.get(context)
-            val amSubtitle = when {
-                amCreds.hasUserToken -> "Connected · Catalog + User Library active"
-                amCreds.hasDeveloperToken -> "Connected · Catalog API active"
-                else -> "Optional · Configure Developer & User Token"
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(cardBg)
-                    .clickable {
-                        navController.navigate(com.music.spotui.ui.navigation.Routes.AppleMusicSettings.route)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Apple Music API (MusicKit)",
-                        color = onBg,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = amSubtitle,
-                        color = secondary,
-                        fontSize = 12.sp,
-                    )
-                }
-                Text(
-                    text = if (amCreds.hasDeveloperToken) "Active" else "Configure",
-                    color = if (amCreds.hasDeveloperToken) Color(0xFF248A3D) else AppPalette,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
             Text(
                 text = "Sign out",
                 color = Color(0xFFFF3B30),

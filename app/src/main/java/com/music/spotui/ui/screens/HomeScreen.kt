@@ -169,10 +169,6 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
     val history = remember { com.music.spotui.data.preferences.getListeningHistory(context) }
     val localPlaylists = com.music.spotui.data.preferences.LocalPlaylistsStore.getAll(context)
     val localTracks = remember { com.music.spotui.data.preferences.getLocalTracks(context) }
-    val amCreds = com.music.spotui.data.applemusic.AppleMusicTokenStore.credentials
-    var amSnapshot by remember {
-        mutableStateOf(com.music.spotui.data.applemusic.AppleMusicLibrarySnapshot())
-    }
     var catalog by remember {
         mutableStateOf(
             com.music.spotui.data.api.LiveCatalog.peekCached(context)
@@ -182,14 +178,6 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
         catalog = com.music.spotui.data.api.LiveCatalog.loadCharts(context)
-    }
-
-    androidx.compose.runtime.LaunchedEffect(amCreds) {
-        amSnapshot = if (amCreds.hasUserToken) {
-            com.music.spotui.data.applemusic.AppleMusicRepository.loadLibrarySnapshot(context)
-        } else {
-            com.music.spotui.data.applemusic.AppleMusicLibrarySnapshot()
-        }
     }
 
     val distinctHistory = remember(history) {
@@ -217,66 +205,6 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
     ) {
         item {
             HomeHeaderRow(navController)
-        }
-
-        // Apple Music API Recently Played — large hero cards (when Music User Token is configured)
-        if (amSnapshot.recentlyPlayed.isNotEmpty()) {
-            item {
-                AppleSectionHeader(
-                    title = "Recently Played",
-                    onSeeAllClick = { navController.navigate(Routes.History.route) },
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    val amRecent = amSnapshot.recentlyPlayed.take(15)
-                    val cachedSongs = amRecent.map {
-                        com.music.spotui.data.applemusic.AppleMusicRepository.toPlayableSongCached(context, it)
-                    }
-                    items(amRecent.size) { i ->
-                        val track = amRecent[i]
-                        AppleHeroCard(
-                            imageUrl = track.artworkUrl,
-                            eyebrow = "RECENTLY PLAYED",
-                            title = track.title,
-                            subtitle = track.artist,
-                            onClick = {
-                                scope.launch {
-                                    val resolved = com.music.spotui.data.applemusic.AppleMusicRepository
-                                        .toPlayableSong(context, track)
-                                    val updated = cachedSongs.toMutableList().apply { set(i, resolved) }
-                                    playerViewModel.updateQueue(updated)
-                                    playerViewModel.playSongAt(updated, i, context)
-                                }
-                            },
-                        )
-                    }
-                }
-            }
-        }
-
-        // Apple Music API Recommendations (when Music User Token is configured)
-        if (amSnapshot.recommendations.isNotEmpty()) {
-            item {
-                AppleSectionHeader(title = "For You")
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    val recs = amSnapshot.recommendations.take(12)
-                    items(recs.size) { i ->
-                        val pl = recs[i]
-                        AppleArtworkCard(
-                            imageUrl = pl.artworkUrl,
-                            title = pl.name,
-                            subtitle = pl.curatorName,
-                            size = 166.dp,
-                            onClick = { navController.navigate(playlistRoute(pl.id, pl.name)) },
-                        )
-                    }
-                }
-            }
         }
 
         // Top Picks — large full-bleed hero artwork cards (24-30pt titles, 12dp radius)
@@ -308,8 +236,8 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
             }
         }
 
-        // Recently Played — large hero cards (from local listening history when Apple Music API has none)
-        if (amSnapshot.recentlyPlayed.isEmpty() && distinctHistory.isNotEmpty()) {
+        // Recently Played — large hero cards from local listening history
+        if (distinctHistory.isNotEmpty()) {
             item {
                 AppleSectionHeader(
                     title = "Recently Played",

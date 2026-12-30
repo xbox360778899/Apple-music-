@@ -11,11 +11,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import com.music.spotui.data.applemusic.AppleMusicTokenStore
 import com.music.spotui.data.preferences.AppleAccountStore
 import com.music.spotui.data.preferences.LocalPlaylistsStore
 import com.music.spotui.ui.screens.AppleLoginScreen
-import com.music.spotui.ui.screens.AppleMusicSettingsScreen
 import com.music.spotui.ui.screens.AppleProfileScreen
 import com.music.spotui.ui.screens.BrowseScreen
 import com.music.spotui.ui.screens.SpotifyLoginScreen
@@ -66,7 +64,6 @@ fun MyNavHost(
 
     val context = LocalContext.current
     AppleAccountStore.init(context)
-    AppleMusicTokenStore.init(context)
     LocalPlaylistsStore.getAll(context)
     // First launch & logged-out users see the Apple Music-styled Welcome / Account screen first.
     val startDestination = if (AppleAccountStore.isSignedIn(context)) Routes.Home.route else Routes.AppleLogin.route
@@ -107,12 +104,24 @@ fun MyNavHost(
             }
             AppleProfileScreen(navHostController)
         }
-        composable(Routes.Login.route){
+        composable(
+            route = "${Routes.Login.route}?email={email}&autoGoogle={autoGoogle}",
+            arguments = listOf(
+                navArgument("email") { defaultValue = "" },
+                navArgument("autoGoogle") { defaultValue = "false" },
+            ),
+        ) { backStackEntry ->
+            val email = backStackEntry.arguments?.getString("email").orEmpty()
+            val autoGoogle = backStackEntry.arguments?.getString("autoGoogle") == "true"
             LaunchedEffect(Unit) {
                 bottomBarState.value = false
                 bottomBarPlayerState.value = false
             }
-            SpotifyLoginScreen(navHostController)
+            SpotifyLoginScreen(
+                navController = navHostController,
+                initialGoogleEmail = email,
+                autoGoogle = autoGoogle,
+            )
         }
         composable(Routes.Home.route){
             LaunchedEffect(playerState) {
@@ -187,14 +196,6 @@ fun MyNavHost(
                 bottomBarPlayerState.value = playerState != ""
             }
             SettingsScreen(navHostController)
-        }
-
-        composable(Routes.AppleMusicSettings.route) {
-            LaunchedEffect(playerState) {
-                bottomBarState.value = false
-                bottomBarPlayerState.value = playerState != ""
-            }
-            AppleMusicSettingsScreen(navHostController)
         }
 
         composable(Routes.MornyeVerify.route) {
