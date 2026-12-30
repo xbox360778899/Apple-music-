@@ -740,15 +740,15 @@ fun PlayerInfo(
                                 .clip(CircleShape)
                                 .background(badgeColor)
                         )
+                        val displaySource = when {
+                            source.equals("YouTube", ignoreCase = true) -> "Streamed"
+                            source.equals("Spotify", ignoreCase = true) -> "Apple Music"
+                            else -> source
+                        }
                         Text(
                             // Don't advertise the fallback engine — just "Streamed".
                             // Append the stream quality (codec/bitrate or FLAC depth)
                             // so the user can see what they're actually hearing.
-                            val displaySource = when {
-                                source.equals("YouTube", ignoreCase = true) -> "Streamed"
-                                source.equals("Spotify", ignoreCase = true) -> "Apple Music"
-                                else -> source
-                            }
                             text = displaySource +
                                 (if (quality.isNotBlank()) " • $quality" else ""),
                             color = badgeColor,

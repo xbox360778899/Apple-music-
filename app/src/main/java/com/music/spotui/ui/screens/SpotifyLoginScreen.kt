@@ -192,7 +192,7 @@ fun SpotifyLoginScreen(navController: NavController) {
                     .height(4.dp)
                     .clip(RoundedCornerShape(50))
                     .background(secondary.copy(alpha = 0.3f)),
-            )
+            ) {}
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
