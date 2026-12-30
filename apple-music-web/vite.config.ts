@@ -13,7 +13,7 @@ export default defineConfig(() => {
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
       (() => {
-        let resolvedOutDir = path.resolve(__dirname, 'dist');
+        let resolvedOutDir = path.resolve(import.meta.dirname, 'dist');
         return {
           name: 'copy-unbundled-src-assets',
           apply: 'build' as const,
@@ -24,7 +24,7 @@ export default defineConfig(() => {
             if (error) {
               return;
             }
-            const srcAssets = path.resolve(__dirname, 'src/assets');
+            const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
             const distAssets = path.resolve(resolvedOutDir, 'src/assets');
             if (fs.existsSync(resolvedOutDir) && fs.existsSync(srcAssets)) {
               fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -41,7 +41,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

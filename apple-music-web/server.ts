@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import fs from 'node:fs';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { createServer as createViteServer } from 'vite';
@@ -617,25 +618,78 @@ app.get('/api/music/search', async (req, res) => {
   res.json({ results });
 });
 
+const APP_DIR = import.meta.dirname;
+
+function resolveServerAddress(): { port: number; host: string } {
+  const args = process.argv.slice(2);
+  let argPort: string | undefined;
+  let argHost: string | undefined;
+
+  for (let i = 0; i < args.length; i += 1) {
+    const token = args[i];
+    if (token === '--port' && args[i + 1]) {
+      argPort = args[i + 1];
+      i += 1;
+    } else if (token.startsWith('--port=')) {
+      argPort = token.slice('--port='.length);
+    } else if (token === '--host' && args[i + 1]) {
+      argHost = args[i + 1];
+      i += 1;
+    } else if (token.startsWith('--host=')) {
+      argHost = token.slice('--host='.length);
+    } else if (!argPort && /^\d+$/.test(token)) {
+      argPort = token;
+    } else if (!argHost && /^(\d{1,3}\.){3}\d{1,3}$/.test(token)) {
+      argHost = token;
+    }
+  }
+
+  const envPort = process.env['PORT']?.trim();
+  const nginxPort = process.env['NGINX_PORT']?.trim();
+  const defaultAppPort = process.env['DEFAULT_APP_PORT']?.trim() || '3000';
+  const resolvedPort =
+    argPort ||
+    (envPort && envPort !== nginxPort ? envPort : defaultAppPort);
+
+  const port = Number(resolvedPort);
+  return {
+    port: Number.isFinite(port) && port > 0 ? port : 3000,
+    host: argHost || '0.0.0.0',
+  };
+}
+
 async function startServer() {
-  const port = Number(process.env['PORT'] || 3000);
+  const { port, host } = resolveServerAddress();
   if (process.env['NODE_ENV'] !== 'production') {
     const vite = await createViteServer({
+      root: APP_DIR,
+      configFile: path.join(APP_DIR, 'vite.config.ts'),
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve('dist');
+    const rootDist = path.resolve(APP_DIR, '..', 'dist');
+    const localDist = path.resolve(APP_DIR, 'dist');
+    const distPath = fs.existsSync(path.join(rootDist, 'index.html')) ? rootDist : localDist;
     app.use(express.static(distPath));
     app.get(/.*/, (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`Spotui server listening on http://0.0.0.0:${port}`);
+  const server = app.listen(port, host, () => {
+    console.log(`Spotui server listening on http://${host}:${port}`);
   });
+
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Failed to start Spotui server:', err);
+  process.exit(1);
+});

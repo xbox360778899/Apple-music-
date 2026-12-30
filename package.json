@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "npm --prefix apple-music-web run dev",
-    "start": "npm --prefix apple-music-web run start",
+    "dev": "tsx apple-music-web/server.ts",
+    "start": "node apple-music-web/server.ts",
     "build": "vite build apple-music-web --config apple-music-web/vite.config.ts --outDir ../dist --emptyOutDir",
     "preview": "vite preview apple-music-web --config apple-music-web/vite.config.ts",
     "clean": "rm -rf dist apple-music-web/dist",
