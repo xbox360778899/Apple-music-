@@ -11,10 +11,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import com.music.spotui.data.api.SpotifySession
+import com.music.spotui.data.applemusic.AppleMusicTokenStore
 import com.music.spotui.data.preferences.AppleAccountStore
 import com.music.spotui.data.preferences.LocalPlaylistsStore
 import com.music.spotui.ui.screens.AppleLoginScreen
+import com.music.spotui.ui.screens.AppleMusicSettingsScreen
 import com.music.spotui.ui.screens.AppleProfileScreen
 import com.music.spotui.ui.screens.BrowseScreen
 import com.music.spotui.ui.screens.SpotifyLoginScreen
@@ -64,13 +65,10 @@ fun MyNavHost(
 
     val context = LocalContext.current
     AppleAccountStore.init(context)
+    AppleMusicTokenStore.init(context)
     LocalPlaylistsStore.getAll(context)
-    // First launch lands on the local Apple ID screen — no mandatory Spotify OAuth required.
-    val startDestination = if (!AppleAccountStore.isSignedIn(context)) {
-        Routes.AppleLogin.route
-    } else {
-        Routes.Home.route
-    }
+    // Launch directly into Listen Now in Local / Guest Mode or Apple Music API mode — no login gate.
+    val startDestination = Routes.Home.route
 
     // Restore the last session: put the track back into the mini player (paused)
     // and arm the player to resume from the saved position on the first play tap.
@@ -181,6 +179,14 @@ fun MyNavHost(
                 bottomBarPlayerState.value = playerState != ""
             }
             SettingsScreen(navHostController)
+        }
+
+        composable(Routes.AppleMusicSettings.route) {
+            LaunchedEffect(playerState) {
+                bottomBarState.value = false
+                bottomBarPlayerState.value = playerState != ""
+            }
+            AppleMusicSettingsScreen(navHostController)
         }
 
         composable(Routes.MornyeVerify.route) {

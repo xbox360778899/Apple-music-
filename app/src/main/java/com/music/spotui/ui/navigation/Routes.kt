@@ -26,6 +26,7 @@ sealed class Routes(
     object AppleLogin : Routes(0, "AppleLogin", "applelogin")
     object Profile : Routes(0, "Profile", "profile")
     object Settings : Routes(0, "Settings", "settings")
+    object AppleMusicSettings : Routes(0, "AppleMusicSettings", "applemusicsettings")
     object History : Routes(0, "History", "history")
     object Wrapped : Routes(0, "Wrapped", "wrapped")
     object MornyeVerify : Routes(0, "MornyeVerify", "mornyeverify")

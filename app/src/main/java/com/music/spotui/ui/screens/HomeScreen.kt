@@ -84,12 +84,9 @@ import java.time.LocalTime
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun HomeScreen(navController: NavController){
-
-    val homeViewModel : HomeViewModel = hiltViewModel()
-    val home by homeViewModel.home.collectAsState()
-    val albums by homeViewModel.albums.collectAsState()
-    val artists by homeViewModel.artists.collectAsState()
+fun HomeScreen(navController: NavController) {
+    val context = LocalContext.current
+    val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
 
     Surface(
         color = MaterialTheme.colorScheme.background,
@@ -98,38 +95,10 @@ fun HomeScreen(navController: NavController){
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
     ) {
-        val feed = (home as? Response.Success)?.data
-        // Each feed resolves independently — albums (new releases) often succeeds
-        // while artists (personalized) gets rate-limited. Render whatever arrived
-        // instead of casting blindly (which crashed when one feed was an Error).
-        val albumsList = (albums as? Response.Success)?.data.orEmpty()
-        val artistsList = (artists as? Response.Success)?.data.orEmpty()
-
-        val context = LocalContext.current
-        val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
-        val hasSpotifySession = remember { com.music.spotui.data.api.SpotifySession.spDc(context).isNotBlank() }
-
-        when {
-            // Preferred: the real personalized Spotify home feed (when connected).
-            feed != null && feed.sections.isNotEmpty() -> {
-                HomeFeedContent(navController, feed)
-            }
-
-            // Still resolving the home feed while Spotify is linked.
-            hasSpotifySession && home is Response.Loading -> {
-                Loader()
-            }
-
-            // Fallback: albums/artists came through.
-            albumsList.isNotEmpty() || artistsList.isNotEmpty() -> {
-                SumUpHomeScreen(navController = navController, albums = albumsList, artists = artistsList)
-            }
-
-            // Local-first Apple Music Listen Now: driven by Listening History, Local Playlists & Local Files.
-            else -> {
-                LocalListenNowScreen(navController = navController, accountName = appleAccount.name)
-            }
-        }
+        // Hybrid Apple Music Listen Now: uses Apple Music API (MusicKit) when configured,
+        // and seamlessly falls back to local Listening History, Local Playlists, and LiveCatalog.
+        // Playback always runs via YouTube/InnerTube + FLAC fallback.
+        LocalListenNowScreen(navController = navController, accountName = appleAccount.name)
     }
 }
 
@@ -184,10 +153,15 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel) {
 @Composable
 private fun LocalListenNowScreen(navController: NavController, accountName: String) {
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val playerViewModel: com.music.spotui.ui.viewmodel.PlayerViewModel = hiltViewModel()
     val history = remember { com.music.spotui.data.preferences.getListeningHistory(context) }
     val localPlaylists = com.music.spotui.data.preferences.LocalPlaylistsStore.getAll(context)
     val localTracks = remember { com.music.spotui.data.preferences.getLocalTracks(context) }
+    val amCreds = com.music.spotui.data.applemusic.AppleMusicTokenStore.credentials
+    var amSnapshot by remember {
+        mutableStateOf(com.music.spotui.data.applemusic.AppleMusicLibrarySnapshot())
+    }
     var catalog by remember {
         mutableStateOf(
             com.music.spotui.data.api.LiveCatalog.peekCached(context)
@@ -197,6 +171,14 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
         catalog = com.music.spotui.data.api.LiveCatalog.loadCharts(context)
+    }
+
+    androidx.compose.runtime.LaunchedEffect(amCreds) {
+        amSnapshot = if (amCreds.hasUserToken) {
+            com.music.spotui.data.applemusic.AppleMusicRepository.loadLibrarySnapshot(context)
+        } else {
+            com.music.spotui.data.applemusic.AppleMusicLibrarySnapshot()
+        }
     }
 
     val distinctHistory = remember(history) {
@@ -226,8 +208,64 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
             HomeHeaderRow(navController)
         }
 
-        if (isWrappedSeason()) {
-            item { WrappedHomeSection(navController) }
+        // Apple Music API Recently Played (when Music User Token is configured)
+        if (amSnapshot.recentlyPlayed.isNotEmpty()) {
+            item {
+                AppleSectionHeader(
+                    title = "Recently Played",
+                    onSeeAllClick = { navController.navigate(Routes.History.route) },
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    val amRecent = amSnapshot.recentlyPlayed.take(15)
+                    val cachedSongs = amRecent.map {
+                        com.music.spotui.data.applemusic.AppleMusicRepository.toPlayableSongCached(context, it)
+                    }
+                    items(amRecent.size) { i ->
+                        val track = amRecent[i]
+                        AppleArtworkCard(
+                            imageUrl = track.artworkUrl,
+                            title = track.title,
+                            subtitle = track.artist,
+                            size = 156.dp,
+                            onClick = {
+                                scope.launch {
+                                    val resolved = com.music.spotui.data.applemusic.AppleMusicRepository
+                                        .toPlayableSong(context, track)
+                                    val updated = cachedSongs.toMutableList().apply { set(i, resolved) }
+                                    playerViewModel.updateQueue(updated)
+                                    playerViewModel.playSongAt(updated, i, context)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        // Apple Music API Recommendations (when Music User Token is configured)
+        if (amSnapshot.recommendations.isNotEmpty()) {
+            item {
+                AppleSectionHeader(title = "For You on Apple Music")
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    val recs = amSnapshot.recommendations.take(12)
+                    items(recs.size) { i ->
+                        val pl = recs[i]
+                        AppleArtworkCard(
+                            imageUrl = pl.artworkUrl,
+                            title = pl.name,
+                            subtitle = pl.curatorName,
+                            size = 166.dp,
+                            onClick = { navController.navigate(playlistRoute(pl.id, pl.name)) },
+                        )
+                    }
+                }
+            }
         }
 
         // Top Picks — uses live high-res artwork from LiveCatalog (tapping plays via innertube/YouTube)
@@ -256,8 +294,8 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
             }
         }
 
-        // Recently Played (from local listening history)
-        if (distinctHistory.isNotEmpty()) {
+        // Recently Played (from local listening history when Apple Music API has none)
+        if (amSnapshot.recentlyPlayed.isEmpty() && distinctHistory.isNotEmpty()) {
             item {
                 AppleSectionHeader(
                     title = "Recently Played",
@@ -534,7 +572,7 @@ private fun HomeHeaderRow(navController: NavController) {
                 .padding(horizontal = 16.dp),
         ) {
             HomePill("For You", selected = true) {}
-            HomePill("Wrapped") { navController.navigate(Routes.Wrapped.route) }
+            HomePill("Browse") { navController.navigate(Routes.Browse.route) }
             HomePill("Local files") { navController.navigate(Routes.LocalFiles.route) }
             HomePill("History") { navController.navigate(Routes.History.route) }
         }

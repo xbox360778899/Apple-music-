@@ -88,73 +88,75 @@ class SearchViewModel @Inject constructor(
         searchJob = viewModelScope.launch(Dispatchers.IO) {
             delay(150) // short debounce for snappy real-time results
             val t0 = System.currentTimeMillis()
-            if (query.isNotBlank()) publish(Response.Loading())
-            // Step 1: YouTube Music searches immediately (works with or without Spotify login).
-            val ytHits = if (query.isNotBlank()) async {
-                com.metrolist.innertube.YouTube.search(query, com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG)
-                    .getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.SongItem>().orEmpty()
-                    .also { android.util.Log.d(TAG, "'$query': YouTube ${it.size} hits in ${System.currentTimeMillis() - t0} ms") }
-            } else null
-            val hasSpotifySession = com.music.spotui.data.api.SpotifySession.spDc(appContext).isNotBlank()
-            val result = if (hasSpotifySession) {
-                repository.searchEverything(query).first { it !is Response.Loading }
-            } else {
-                Response.Success(SearchResults())
+            if (query.isBlank()) {
+                publish(Response.Success(SearchResults()))
+                return@launch
             }
-            android.util.Log.d(TAG, "'$query': Spotify in ${System.currentTimeMillis() - t0} ms (session=$hasSpotifySession)")
-            val songs = (result as? Response.Success)?.data?.songs.orEmpty()
-            // Step 2: match them. Step 3: get the top streams ready. Step 4: show.
-            var matchedNow = false
-            if (songs.isNotEmpty()) {
-                currentSongState.registerForPlayback(songs)
-                ytHits?.let { yt ->
-                    if (SongPlayer.searchMatchingOn()) {
-                        withTimeoutOrNull(YT_WAIT_MS) { yt.await() }?.let {
-                            SongPlayer.matchSearchResults(songs, it, appContext)
-                            matchedNow = true
-                        }
+            publish(Response.Loading())
+
+            // Step 1: Run YouTube Music (innertube) search directly — always available with no login.
+            val ytDeferred = async {
+                com.metrolist.innertube.YouTube.search(
+                    query,
+                    com.metrolist.innertube.YouTube.SearchFilter.FILTER_SONG,
+                ).getOrNull()?.items
+                    ?.filterIsInstance<com.metrolist.innertube.models.SongItem>()
+                    .orEmpty()
+                    .also { android.util.Log.d(TAG, "'$query': YouTube ${it.size} hits in ${System.currentTimeMillis() - t0} ms") }
+            }
+
+            // Step 2: If Apple Music API (MusicKit) Developer Token is configured, fetch official catalog metadata.
+            val amDeferred = if (com.music.spotui.data.applemusic.AppleMusicTokenStore.isConfigured(appContext)) {
+                async {
+                    com.music.spotui.data.applemusic.AppleMusicApi.fetchCatalogSearch(appContext, query)
+                        .also { android.util.Log.d(TAG, "'$query': Apple Music ${it.size} hits in ${System.currentTimeMillis() - t0} ms") }
+                }
+            } else null
+
+            val amTracks = amDeferred?.let { withTimeoutOrNull(YT_WAIT_MS) { it.await() } }.orEmpty()
+            if (amTracks.isNotEmpty()) {
+                val mapped = amTracks.map { track ->
+                    com.music.spotui.data.applemusic.AppleMusicRepository.toPlayableSongCached(appContext, track)
+                }
+                currentSongState.registerForPlayback(mapped)
+                publish(Response.Success(SearchResults(songs = mapped)))
+                // Match top Apple Music tracks to YouTube videoIds in the background for instant playback.
+                launch(Dispatchers.IO) {
+                    amTracks.take(5).forEach { track ->
+                        com.music.spotui.data.applemusic.AppleMusicTrackMatcher.matchToYouTubeVideoId(appContext, track)
                     }
                 }
-                android.util.Log.d(TAG, "'$query': ${if (matchedNow) "matched" else "not matched yet"} at ${System.currentTimeMillis() - t0} ms")
-                val prefetch = async { SongPlayer.prefetchSearch(songs.take(3), appContext) }
-                val ready = withTimeoutOrNull(PREFETCH_WAIT_MS) { prefetch.await() } != null
-                android.util.Log.d(TAG, "'$query': streams ${if (ready) "ready" else "still loading"}, showing at ${System.currentTimeMillis() - t0} ms")
-                publish(result)
-                if (!matchedNow && SongPlayer.searchMatchingOn()) {
-                    ytHits?.let { SongPlayer.matchSearchResults(songs, it.await(), appContext) }
+                return@launch
+            }
+
+            // Step 3: Serve live YouTube/InnerTube results directly when Apple Music API isn't configured or empty.
+            val ytList = withTimeoutOrNull(YT_WAIT_MS) { ytDeferred.await() }.orEmpty()
+            if (ytList.isNotEmpty()) {
+                val mapped = ytList.map { item ->
+                    val artistText = item.artists.joinToString(", ") { it.name }
+                    SongsModel(
+                        id = item.id.hashCode() and 0x7fffffff,
+                        title = item.title,
+                        album = item.album?.name.orEmpty(),
+                        singer = artistText,
+                        coverUri = item.thumbnail,
+                        url = item.id,
+                        spotifyTrackId = "",
+                        explicit = item.explicit,
+                        durationMs = (item.duration ?: 0) * 1000,
+                    )
                 }
-            } else if (query.isNotBlank()) {
-                // No Spotify session or Spotify returned empty: serve live YouTube/InnerTube results directly.
-                val ytList = withTimeoutOrNull(YT_WAIT_MS) { ytHits?.await() }.orEmpty()
-                if (ytList.isNotEmpty()) {
-                    val mapped = ytList.map { item ->
-                        val artistText = item.artists.joinToString(", ") { it.name }
-                        SongsModel(
-                            id = item.id.hashCode() and 0x7fffffff,
-                            title = item.title,
-                            album = item.album?.name.orEmpty(),
-                            singer = artistText,
-                            coverUri = item.thumbnail,
-                            url = item.id,
-                            spotifyTrackId = "",
-                            explicit = item.explicit,
-                            durationMs = (item.duration ?: 0) * 1000,
-                        )
-                    }
-                    currentSongState.registerForPlayback(mapped)
-                    publish(Response.Success(SearchResults(songs = mapped)))
-                } else {
-                    // Safety net when YouTube search is momentarily throttled: search iTunes catalog (plays via YouTube/FLAC).
-                    val catalogHits = com.music.spotui.data.api.LiveCatalog.searchTracks(query)
-                    if (catalogHits.isNotEmpty()) {
-                        currentSongState.registerForPlayback(catalogHits)
-                        publish(Response.Success(SearchResults(songs = catalogHits)))
-                    } else {
-                        publish(result)
-                    }
-                }
+                currentSongState.registerForPlayback(mapped)
+                publish(Response.Success(SearchResults(songs = mapped)))
             } else {
-                publish(result)
+                // Safety net when YouTube search is momentarily throttled: search iTunes catalog (plays via YouTube/FLAC).
+                val catalogHits = com.music.spotui.data.api.LiveCatalog.searchTracks(query)
+                if (catalogHits.isNotEmpty()) {
+                    currentSongState.registerForPlayback(catalogHits)
+                    publish(Response.Success(SearchResults(songs = catalogHits)))
+                } else {
+                    publish(Response.Success(SearchResults()))
+                }
             }
         }
     }

@@ -74,8 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.music.spotui.R
-import com.music.spotui.data.api.Api
-import com.music.spotui.data.api.SpotifySession
+import com.music.spotui.data.applemusic.AppleMusicTokenStore
 import com.music.spotui.data.preferences.AppleAccountStore
 import com.music.spotui.data.preferences.CROSSFADE_MAX_MS
 import com.music.spotui.data.preferences.LocalPlaylistsStore
@@ -104,16 +103,16 @@ import java.util.Locale
 
 /**
  * Authentic Apple Music onboarding & local Apple ID screen.
- * Shows the two real sources cleanly:
+ * Shows the two active sources cleanly:
  *   1) YouTube / YouTube Music (Streaming & Lossless Downloads — active immediately)
- *   2) Spotify Account (Optional — syncs playlists, liked songs, recommendations, history)
+ *   2) Apple Music API (Optional — MusicKit catalog, playlists & library sync)
  * Clicking "Continue to Apple Music" takes the user directly to Listen Now with full functionality.
  */
 @Composable
 fun AppleLoginScreen(navController: NavController) {
     val context = LocalContext.current
     val existing = remember { AppleAccountStore.getAccount(context) }
-    val spotifyConnected = remember { SpotifySession.spDc(context).isNotBlank() }
+    val amCreds = AppleMusicTokenStore.get(context)
 
     var name by remember { mutableStateOf(existing.name) }
     var email by remember { mutableStateOf(existing.email) }
@@ -301,12 +300,12 @@ fun AppleLoginScreen(navController: NavController) {
                 modifier = Modifier.padding(start = 68.dp),
             )
 
-            // 2) Spotify Account — optional sync
+            // 2) Apple Music API (MusicKit) — optional catalog & library sync
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { navController.navigate(Routes.Login.route) }
+                    .clickable { navController.navigate(Routes.AppleMusicSettings.route) }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
                 Box(
@@ -314,10 +313,10 @@ fun AppleLoginScreen(navController: NavController) {
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF1DB954)),
+                        .background(AppPalette),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Person,
+                        imageVector = Icons.Default.Favorite,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(20.dp),
@@ -326,16 +325,16 @@ fun AppleLoginScreen(navController: NavController) {
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Spotify Account",
+                        text = "Apple Music API (MusicKit)",
                         color = onBg,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = if (spotifyConnected) {
-                            "Connected — syncing playlists, likes & history"
-                        } else {
-                            "Optional — syncs playlists, liked songs, recommendations & history"
+                        text = when {
+                            amCreds.hasUserToken -> "Active · Catalog + User Library synced"
+                            amCreds.hasDeveloperToken -> "Catalog active · Add User Token for library"
+                            else -> "Optional — configure Developer & User Token (Guest Mode active)"
                         },
                         color = secondary,
                         fontSize = 12.sp,
@@ -344,8 +343,8 @@ fun AppleLoginScreen(navController: NavController) {
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = if (spotifyConnected) "Linked" else "Connect",
-                    color = if (spotifyConnected) Color(0xFF248A3D) else AppPalette,
+                    text = if (amCreds.hasDeveloperToken) "Active" else "Configure",
+                    color = if (amCreds.hasDeveloperToken) Color(0xFF248A3D) else AppPalette,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -408,7 +407,7 @@ fun AppleProfileScreen(navController: NavController) {
         downloadEntries.sumOf { (_, path) -> runCatching { File(path).length() }.getOrDefault(0L) }
     }
     var cacheBytes by remember { mutableStateOf(dirSizeBytes(context.cacheDir)) }
-    var spotifyLinked by remember { mutableStateOf(SpotifySession.spDc(context).isNotBlank()) }
+    val amCreds = AppleMusicTokenStore.get(context)
 
     var wifiQ by remember { mutableStateOf(getWifiQuality(context)) }
     var cellQ by remember { mutableStateOf(getCellularQuality(context)) }
@@ -655,7 +654,7 @@ fun AppleProfileScreen(navController: NavController) {
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { navController.navigate(Routes.Login.route) }
+                        .clickable { navController.navigate(Routes.AppleMusicSettings.route) }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                 ) {
                     Box(
@@ -663,38 +662,29 @@ fun AppleProfileScreen(navController: NavController) {
                         modifier = Modifier
                             .size(34.dp)
                             .clip(RoundedCornerShape(9.dp))
-                            .background(Color(0xFF1DB954)),
+                            .background(AppPalette),
                     ) {
-                        Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Favorite, null, tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Spotify Account", color = onBg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Apple Music API (MusicKit)", color = onBg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Text(
-                            if (spotifyLinked) "Connected · Syncing playlists & likes" else "Optional · Tap to connect & sync",
+                            when {
+                                amCreds.hasUserToken -> "Active · Catalog + User Library synced"
+                                amCreds.hasDeveloperToken -> "Catalog active · Add User Token for library"
+                                else -> "Not configured — Local / Guest Mode"
+                            },
                             color = secondary,
                             fontSize = 12.sp,
                         )
                     }
-                    if (spotifyLinked) {
-                        Text(
-                            text = "Disconnect",
-                            color = Color(0xFFFF3B30),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    SpotifySession.setSpDc(context, "")
-                                    Api.HomeCache.clear()
-                                    spotifyLinked = false
-                                    Toast.makeText(context, "Spotify disconnected", Toast.LENGTH_SHORT).show()
-                                }
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                        )
-                    } else {
-                        Text("Connect", color = AppPalette, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
+                    Text(
+                        text = if (amCreds.hasDeveloperToken) "Manage" else "Configure",
+                        color = if (amCreds.hasDeveloperToken) Color(0xFF248A3D) else AppPalette,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
 
