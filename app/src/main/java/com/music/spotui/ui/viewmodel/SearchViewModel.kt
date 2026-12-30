@@ -94,7 +94,31 @@ class SearchViewModel @Inject constructor(
             }
             publish(Response.Loading())
 
-            // Step 1: Run YouTube Music (innertube) search directly — always available with no login.
+            // Step 1: When a Music Account session is connected, silently use the catalog
+            // backend for rich multi-entity search (songs, albums, artists, shows, episodes).
+            // All returned tracks still carry playback queries resolved via YouTube/InnerTube + FLAC.
+            if (com.music.spotui.data.api.SpotifySession.spDc(appContext).isNotBlank()) {
+                val catalogResult = withTimeoutOrNull(YT_WAIT_MS) {
+                    repository.searchEverything(query).first { it !is Response.Loading }
+                }
+                if (catalogResult is Response.Success) {
+                    val data = catalogResult.data
+                    val hasResults = data.songs.isNotEmpty() || data.albums.isNotEmpty() ||
+                        data.artists.isNotEmpty() || data.shows.isNotEmpty() || data.episodes.isNotEmpty()
+                    if (hasResults) {
+                        android.util.Log.d(
+                            TAG,
+                            "'$query': catalog hits songs=${data.songs.size} albums=${data.albums.size} artists=${data.artists.size} in ${System.currentTimeMillis() - t0} ms"
+                        )
+                        currentSongState.registerForPlayback(data.songs)
+                        currentSongState.registerForPlayback(data.episodes)
+                        publish(catalogResult)
+                        return@launch
+                    }
+                }
+            }
+
+            // Step 2: Run YouTube Music (innertube) search directly — always available with no login.
             val ytDeferred = async {
                 com.metrolist.innertube.YouTube.search(
                     query,
@@ -105,7 +129,7 @@ class SearchViewModel @Inject constructor(
                     .also { android.util.Log.d(TAG, "'$query': YouTube ${it.size} hits in ${System.currentTimeMillis() - t0} ms") }
             }
 
-            // Step 2: If Apple Music API (MusicKit) Developer Token is configured, fetch official catalog metadata.
+            // Step 3: If Apple Music API (MusicKit) Developer Token is configured, fetch official catalog metadata.
             val amDeferred = if (com.music.spotui.data.applemusic.AppleMusicTokenStore.isConfigured(appContext)) {
                 async {
                     com.music.spotui.data.applemusic.AppleMusicApi.fetchCatalogSearch(appContext, query)
@@ -129,7 +153,7 @@ class SearchViewModel @Inject constructor(
                 return@launch
             }
 
-            // Step 3: Serve live YouTube/InnerTube results directly when Apple Music API isn't configured or empty.
+            // Step 4: Serve live YouTube/InnerTube results directly when no catalog backend returned hits.
             val ytList = withTimeoutOrNull(YT_WAIT_MS) { ytDeferred.await() }.orEmpty()
             if (ytList.isNotEmpty()) {
                 val mapped = ytList.map { item ->

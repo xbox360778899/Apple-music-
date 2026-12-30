@@ -109,7 +109,7 @@ class Api @Inject constructor(
     suspend fun getAlbums(): Flow<Response<List<AlbumsModel>>> = flow {
         HomeCache.albums?.let { emit(Response.Success(it)) } ?: emit(Response.Loading())
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            if (HomeCache.albums == null) emit(Response.Error("Spotify not authenticated — set sp_dc cookie"))
+            if (HomeCache.albums == null) emit(Response.Error("Connect Music Account in Account settings"))
             return@flow
         }
         Spotify.newReleases(limit = 20).fold(
@@ -136,7 +136,7 @@ class Api @Inject constructor(
     suspend fun getArtists(): Flow<Response<List<ArtistsModel>>> = flow {
         HomeCache.artists?.let { emit(Response.Success(it)) } ?: emit(Response.Loading())
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            if (HomeCache.artists == null) emit(Response.Error("Spotify not authenticated — set sp_dc cookie"))
+            if (HomeCache.artists == null) emit(Response.Error("Connect Music Account in Account settings"))
             return@flow
         }
         Spotify.topArtists(limit = 20).fold(
@@ -155,7 +155,7 @@ class Api @Inject constructor(
     suspend fun getSongs(): Flow<Response<List<SongsModel>>> = flow {
         emit(Response.Loading())
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            emit(Response.Error("Spotify not authenticated — set sp_dc cookie")); return@flow
+            emit(Response.Error("Connect Music Account in Account settings")); return@flow
         }
         Spotify.topTracks(limit = 50).fold(
             onSuccess = { paging -> emit(Response.Success(paging.items.map { it.toSongModel() })) },
@@ -171,7 +171,7 @@ class Api @Inject constructor(
     suspend fun getHomeFeed(): Flow<Response<HomeFeedModel>> = flow {
         HomeCache.home?.let { emit(Response.Success(it)) } ?: emit(Response.Loading())
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            if (HomeCache.home == null) emit(Response.Error("Spotify not authenticated — set sp_dc cookie"))
+            if (HomeCache.home == null) emit(Response.Error("Connect Music Account in Account settings"))
             return@flow
         }
         Spotify.home(sectionItemsLimit = 20).fold(
@@ -185,7 +185,10 @@ class Api @Inject constructor(
                         .mapNotNull { it.toHomeItem() }
                         .distinctBy { it::class.simpleName + "|" + it.name.lowercase() }
                     if (items.isEmpty()) null
-                    else HomeSection(title = section.title ?: "", items = items)
+                    else HomeSection(
+                        title = (section.title ?: "").replace(Regex("spotify", RegexOption.IGNORE_CASE), "Apple Music"),
+                        items = items,
+                    )
                 }.distinctBy { it.title.lowercase().ifBlank { it.hashCode().toString() } }
                 val model = HomeFeedModel(greeting = feed.greeting ?: "", sections = sections)
                 HomeCache.home = model
@@ -213,9 +216,11 @@ class Api @Inject constructor(
         is SpotifyHomeFeedItem.Playlist -> HomeItem.Playlist(
             name = name,
             imageUrl = imageUrl ?: "",
-            subtitle = (madeForUsername ?: ownerName?.let {
-                if (it.equals("Spotify", ignoreCase = true)) "Apple Music" else it
-            })?.let { "Playlist • $it" } ?: "Playlist",
+            subtitle = when {
+                !madeForUsername.isNullOrBlank() -> "Made For You • $madeForUsername"
+                ownerName.isNullOrBlank() || ownerName.equals("Spotify", ignoreCase = true) -> "Curated Playlist"
+                else -> "Playlist • $ownerName"
+            },
             id = id,
         )
     }
@@ -230,7 +235,7 @@ class Api @Inject constructor(
             emit(Response.Success(emptyList())); return@flow
         }
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            emit(Response.Error("Spotify not authenticated — set sp_dc cookie")); return@flow
+            emit(Response.Error("Connect Music Account in Account settings")); return@flow
         }
         Spotify.search(query, types = listOf("track"), limit = 30).fold(
             onSuccess = { res -> emit(Response.Success(res.tracks?.items.orEmpty().map { it.toSongModel() })) },
@@ -249,7 +254,7 @@ class Api @Inject constructor(
             emit(Response.Success(SearchResults())); return@flow
         }
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            emit(Response.Error("Spotify not authenticated — set sp_dc cookie")); return@flow
+            emit(Response.Error("Connect Music Account in Account settings")); return@flow
         }
         Spotify.search(query, types = listOf("track", "album", "artist"), limit = 20).fold(
             onSuccess = { res ->
@@ -275,7 +280,7 @@ class Api @Inject constructor(
     suspend fun getShowEpisodes(showId: String): Flow<Response<List<SongsModel>>> = flow {
         emit(Response.Loading())
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            emit(Response.Error("Spotify not authenticated — set sp_dc cookie")); return@flow
+            emit(Response.Error("Connect Music Account in Account settings")); return@flow
         }
         val show = Spotify.show(showId).getOrNull()
         Spotify.showEpisodes(showId, limit = 50).fold(
@@ -394,15 +399,20 @@ class Api @Inject constructor(
             emit(Response.Success(emptyList())); return@flow
         }
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            emit(Response.Error("Spotify not authenticated — set sp_dc cookie")); return@flow
+            emit(Response.Error("Connect Music Account in Account settings")); return@flow
         }
         Spotify.search(genre, types = listOf("playlist"), limit = 24).fold(
             onSuccess = { res ->
                 emit(Response.Success(res.playlists?.items.orEmpty().map { p ->
+                    val owner = p.owner?.displayName
                     com.music.spotui.data.entity.LibraryEntry(
                         spotifyId = p.id,
                         name = p.name,
-                        subtitle = "Playlist" + (p.owner?.displayName?.let { " • $it" } ?: ""),
+                        subtitle = if (owner.isNullOrBlank() || owner.equals("Spotify", ignoreCase = true)) {
+                            "Curated Playlist"
+                        } else {
+                            "Playlist • $owner"
+                        },
                         coverUri = p.images.firstOrNull()?.url ?: "",
                         isPlaylist = true,
                     )
@@ -561,7 +571,7 @@ class Api @Inject constructor(
     suspend fun getLibrary(): Flow<Response<List<com.music.spotui.data.entity.LibraryEntry>>> = flow {
         HomeCache.library?.let { emit(Response.Success(it)) } ?: emit(Response.Loading())
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            if (HomeCache.library == null) emit(Response.Error("Spotify not authenticated — set sp_dc cookie"))
+            if (HomeCache.library == null) emit(Response.Error("Connect Music Account in Account settings"))
             return@flow
         }
         val albums = fetchAllPages { offset -> Spotify.myAlbums(limit = 50, offset = offset) }.map { a ->
@@ -575,19 +585,24 @@ class Api @Inject constructor(
             )
         }
         val playlists = fetchAllPages { offset -> Spotify.myPlaylists(limit = 50, offset = offset) }.map { p ->
+            val owner = p.owner?.displayName
             com.music.spotui.data.entity.LibraryEntry(
                 spotifyId = p.id,
                 name = p.name,
-                subtitle = "Playlist" + (p.owner?.displayName?.let { " • $it" } ?: ""),
+                subtitle = if (owner.isNullOrBlank() || owner.equals("Spotify", ignoreCase = true)) {
+                    "Curated Playlist"
+                } else {
+                    "Playlist • $owner"
+                },
                 coverUri = p.images.firstOrNull()?.url ?: "",
                 isPlaylist = true,
             )
         }
-        // Pin "Liked Songs" first, exactly like the Spotify app.
+        // Pin "Liked Songs" first.
         val liked = com.music.spotui.data.entity.LibraryEntry(
             spotifyId = LIKED_SONGS_ID,
             name = "Liked Songs",
-            subtitle = "Playlist • Liked songs",
+            subtitle = "Made For You • Liked songs",
             coverUri = "https://misc.scdn.co/liked-songs/liked-songs-640.png",
             isPlaylist = true,
         )
@@ -618,7 +633,7 @@ class Api @Inject constructor(
     suspend fun getLikedSongs(): Flow<Response<List<SongsModel>>> = flow {
         emit(Response.Loading())
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            emit(Response.Error("Spotify not authenticated")); return@flow
+            emit(Response.Error("Connect Music Account in Account settings")); return@flow
         }
         // First page right away, then page through the whole library. The ids also
         // drive the local hearts, so unlikes made elsewhere on Spotify show up here.
@@ -638,7 +653,7 @@ class Api @Inject constructor(
     suspend fun getAccount(): Flow<Response<com.music.spotui.data.entity.AccountModel>> = flow {
         emit(Response.Loading())
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            emit(Response.Error("Spotify not authenticated")); return@flow
+            emit(Response.Error("Connect Music Account in Account settings")); return@flow
         }
         Spotify.me().fold(
             onSuccess = { u ->
@@ -660,13 +675,14 @@ class Api @Inject constructor(
             emit(Response.Error("missing playlist id")); return@flow
         }
         if (!SpotifyTokenProvider.ensureToken(context)) {
-            emit(Response.Error("Spotify not authenticated — set sp_dc cookie")); return@flow
+            emit(Response.Error("Connect Music Account in Account settings")); return@flow
         }
         Spotify.playlist(playlistId).fold(
             onSuccess = { p ->
+                val rawOwner = p.owner?.displayName.orEmpty()
                 emit(Response.Success(AlbumsModel(
                     id = stableId("playlist:${p.id}"),
-                    artists = p.owner?.displayName ?: "",
+                    artists = if (rawOwner.equals("Spotify", ignoreCase = true)) "Apple Music" else rawOwner,
                     coverUri = p.images.firstOrNull()?.url ?: "",
                     name = p.name,
                     time = stripHtml(p.description),

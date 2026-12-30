@@ -68,8 +68,8 @@ fun MyNavHost(
     AppleAccountStore.init(context)
     AppleMusicTokenStore.init(context)
     LocalPlaylistsStore.getAll(context)
-    // Launch directly into Listen Now in Local / Guest Mode or Apple Music API mode — no login gate.
-    val startDestination = Routes.Home.route
+    // First launch & logged-out users see the Apple Music-styled Welcome / Account screen first.
+    val startDestination = if (AppleAccountStore.isSignedIn(context)) Routes.Home.route else Routes.AppleLogin.route
 
     // Restore the last session: put the track back into the mini player (paused)
     // and arm the player to resume from the saved position on the first play tap.

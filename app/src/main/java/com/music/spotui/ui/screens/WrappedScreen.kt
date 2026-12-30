@@ -107,8 +107,8 @@ import com.music.spotui.data.api.ProfileCache
 import com.music.spotui.data.preferences.getYearStats
 import com.music.spotui.data.preferences.isYearFullyTracked
 import com.music.spotui.di.SongPlayer
-import com.music.spotui.ui.theme.SpotifyMix
-import com.music.spotui.ui.theme.SpotifyMixTitle
+import com.music.spotui.ui.theme.SFProText
+import com.music.spotui.ui.theme.SFProDisplay
 import com.music.spotui.ui.viewmodel.PlayerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -178,7 +178,7 @@ private fun WrappedLoader(onClose: () -> Unit, content: @Composable (WrappedStat
         ProfileCache.ensure(context)
         withContext(Dispatchers.IO) { runCatching { loadStats(context) } }
             .onSuccess { WrappedCache.stats = it; stats = it }
-            .onFailure { error = "Couldn't load your Wrapped from Spotify. ${it.message.orEmpty()}".trim() }
+            .onFailure { error = "Couldn't load your Replay stats. ${it.message.orEmpty()}".trim() }
     }
 
     Box(Modifier.fillMaxSize().background(Ink)) {
@@ -194,7 +194,7 @@ private fun WrappedLoader(onClose: () -> Unit, content: @Composable (WrappedStat
             }
             s.artists.isEmpty() && s.tracks.isEmpty() -> {
                 StoryBackdrop(Backdrop.WAVES, null)
-                Message("Not enough listening on your Spotify account yet. Come back after a few more songs.", "Close", onClose)
+                Message("Not enough listening history yet. Come back after a few more songs.", "Close", onClose)
             }
             else -> content(s)
         }
@@ -335,8 +335,8 @@ private fun buildCards(s: WrappedStats, playerViewModel: PlayerViewModel, contex
                 Spacer(Modifier.height(4.dp))
                 Text(
                     buildAnnotatedString {
-                        withStyle(SpanStyle(fontFamily = SpotifyMix, fontWeight = FontWeight.Bold)) { append(first.title) }
-                        withStyle(SpanStyle(fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black)) { append(" by ${first.artist.substringBefore(",")}") }
+                        withStyle(SpanStyle(fontFamily = SFProText, fontWeight = FontWeight.Bold)) { append(first.title) }
+                        withStyle(SpanStyle(fontFamily = SFProDisplay, fontWeight = FontWeight.Black)) { append(" by ${first.artist.substringBefore(",")}") }
                     },
                     color = Salmon, fontSize = 22.sp, textAlign = TextAlign.Center, lineHeight = 26.sp,
                 )
@@ -384,7 +384,7 @@ private fun buildCards(s: WrappedStats, playerViewModel: PlayerViewModel, contex
                             withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(s.listeningEra.orEmpty()) }
                             append(".")
                         },
-                        color = Lavender, fontFamily = SpotifyMix, fontSize = 16.sp, textAlign = TextAlign.Center, lineHeight = 21.sp,
+                        color = Lavender, fontFamily = SFProText, fontSize = 16.sp, textAlign = TextAlign.Center, lineHeight = 21.sp,
                     )
                 }
             }
@@ -498,7 +498,7 @@ private fun buildCards(s: WrappedStats, playerViewModel: PlayerViewModel, contex
                             withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(place.because) }
                             append(". Sounds legendary.")
                         },
-                        color = Lime, fontFamily = SpotifyMix, fontSize = 16.sp, textAlign = TextAlign.Center,
+                        color = Lime, fontFamily = SFProText, fontSize = 16.sp, textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -621,7 +621,7 @@ private fun BoxScope.TopBar(track: SpotifyTrack?, muted: Boolean, onBack: () -> 
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(track.name) }
                             append(" • ${track.artists.joinToString { it.name }}")
                         },
-                        color = Color.White, fontSize = 11.sp, fontFamily = SpotifyMix, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = Color.White, fontSize = 11.sp, fontFamily = SFProText, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             } else {
@@ -641,12 +641,12 @@ private fun BoxScope.BottomBar(progress: Float, shareable: Boolean, onNext: () -
         Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().height(52.dp)) {
             Column(Modifier.align(Alignment.CenterStart), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Next", color = Color.White, fontSize = 10.sp, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold)
+                Text("Next", color = Color.White, fontSize = 10.sp, fontFamily = SFProText, fontWeight = FontWeight.Bold)
                 RoundButton(onNext) { Icon(Icons.Default.KeyboardArrowDown, "Next", tint = Color.White) }
             }
             if (shareable) {
                 Text(
-                    "Share this story", color = Color.Black, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                    "Share this story", color = Color.Black, fontFamily = SFProText, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                     modifier = Modifier.align(Alignment.Center).clip(CircleShape).background(Color.White)
                         .clickable(onClick = onShare).padding(horizontal = 22.dp, vertical = 10.dp),
                 )
@@ -768,12 +768,12 @@ private fun StoryBackdrop(backdrop: Backdrop, photo: String?) {
 
 @Composable
 private fun Headline(text: String, color: Color, modifier: Modifier = Modifier, size: TextUnit = 28.sp) =
-    Text(text, color = color, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = size,
+    Text(text, color = color, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = size,
         lineHeight = size * 1.05f, textAlign = TextAlign.Center, modifier = modifier)
 
 @Composable
 private fun Body(text: String, color: Color, bold: Boolean = false) =
-    Text(text, color = color, fontFamily = SpotifyMix, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+    Text(text, color = color, fontFamily = SFProText, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
         fontSize = 16.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
 
 /** Fades and lifts its content in, after [delayMs]. */
@@ -842,10 +842,10 @@ private fun BoxScope.GenreList(s: WrappedStats, playerViewModel: PlayerViewModel
                     }.padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("${i + 1}", color = if (i == selected) Color.White else Salmon, fontFamily = SpotifyMix, fontSize = 18.sp, modifier = Modifier.width(24.dp))
+                    Text("${i + 1}", color = if (i == selected) Color.White else Salmon, fontFamily = SFProText, fontSize = 18.sp, modifier = Modifier.width(24.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(g, color = if (i == selected) Color.White else Salmon, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (i == selected) Text("Tap to change tracks", color = Color.White, fontSize = 11.sp, fontFamily = SpotifyMix)
+                        Text(g, color = if (i == selected) Color.White else Salmon, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (i == selected) Text("Tap to change tracks", color = Color.White, fontSize = 11.sp, fontFamily = SFProText)
                     }
                     if (i == selected) EqualizerBars() else Icon(Icons.Default.PlayArrow, null, tint = Salmon, modifier = Modifier.size(18.dp))
                 }
@@ -886,12 +886,12 @@ private fun BoxScope.RankedList(title: String, color: Color, rows: List<Triple<S
         rows.forEachIndexed { i, (name, sub, image) ->
             Appear(delayMs = 180 * i) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-                    Text("${i + 1}", color = Color.White, fontFamily = SpotifyMix, fontSize = 16.sp, modifier = Modifier.width(22.dp))
+                    Text("${i + 1}", color = Color.White, fontFamily = SFProText, fontSize = 16.sp, modifier = Modifier.width(22.dp))
                     GlideImage(model = image, contentDescription = null, contentScale = ContentScale.Crop, failure = placeholder(R.drawable.placeholder), modifier = Modifier.size(60.dp))
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text(name, color = color, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(sub, color = color.copy(alpha = 0.85f), fontFamily = SpotifyMix, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(name, color = color, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(sub, color = color.copy(alpha = 0.85f), fontFamily = SFProText, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -915,7 +915,7 @@ private fun BoxScope.TopSongsPlaylist(s: WrappedStats, onPlay: () -> Unit) {
         Headline("Tada, all your favorite songs in one playlist", Salmon, size = 20.sp)
         Spacer(Modifier.height(18.dp))
         Text(
-            "Play them now", color = Color.Black, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold,
+            "Play them now", color = Color.Black, fontFamily = SFProText, fontWeight = FontWeight.Bold,
             modifier = Modifier.clip(CircleShape).background(Color.White).clickable(onClick = onPlay).padding(horizontal = 22.dp, vertical = 10.dp),
         )
     }
@@ -929,16 +929,16 @@ private fun CardPack(year: Int, count: Int) {
             .clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(Holo)),
     ) {
         Text(
-            "Your\nTop $count\nArtists", color = Color.Black, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = 40.sp, lineHeight = 40.sp,
+            "Your\nTop $count\nArtists", color = Color.Black, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = 40.sp, lineHeight = 40.sp,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
         )
         Text(
-            "$year WRAPPED", color = Color.Black, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = 16.sp,
+            "$year WRAPPED", color = Color.Black, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = 16.sp,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 60.dp).graphicsLayer { rotationZ = 90f },
         )
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("TRADING CARD PACK", color = Color.Black, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-            Text("#1-$count", color = Color.Black, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            Text("TRADING CARD PACK", color = Color.Black, fontFamily = SFProText, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            Text("#1-$count", color = Color.Black, fontFamily = SFProText, fontWeight = FontWeight.Bold, fontSize = 10.sp)
         }
     }
 }
@@ -959,11 +959,11 @@ private fun ArtistTradingCard(name: String, image: String?, rank: Int, year: Int
                     modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape).border(3.dp, Color.White.copy(alpha = 0.8f), CircleShape),
                 )
                 Spacer(Modifier.height(14.dp))
-                Text(name, color = if (sparkle) Color(0xFFE8D27A) else Lavender, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = 26.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(name, color = if (sparkle) Color(0xFFE8D27A) else Lavender, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = 26.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.width(44.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Lavender, Color(0xFFB8F3FF))))) {
                 Text(
-                    "$year WRAPPED · ${ordinal(rank)} TOP ARTIST", color = Color.Black, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = 12.sp,
+                    "$year WRAPPED · ${ordinal(rank)} TOP ARTIST", color = Color.Black, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = 12.sp,
                     maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Center).graphicsLayer { rotationZ = 90f },
                 )
             }
@@ -1044,7 +1044,7 @@ private fun BoxScope.SummaryCard(s: WrappedStats) {
                 s.topGenres.firstOrNull()?.let { SummaryStat("Top Genre", it, Modifier.weight(1f)) }
             }
             Spacer(Modifier.height(14.dp))
-            Text("SPOTUI WRAPPED ${s.year}", color = Salmon, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = 12.sp, modifier = Modifier.align(Alignment.End))
+            Text("APPLE MUSIC REPLAY ${s.year}", color = Salmon, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = 12.sp, modifier = Modifier.align(Alignment.End))
         }
     }
 }
@@ -1052,9 +1052,9 @@ private fun BoxScope.SummaryCard(s: WrappedStats) {
 @Composable
 private fun SummaryColumn(title: String, items: List<String>, modifier: Modifier) {
     Column(modifier.padding(end = 8.dp)) {
-        Text(title, color = Color.White.copy(alpha = 0.7f), fontFamily = SpotifyMix, fontSize = 11.sp)
+        Text(title, color = Color.White.copy(alpha = 0.7f), fontFamily = SFProText, fontSize = 11.sp)
         items.forEachIndexed { i, n ->
-            Text("${i + 1} $n", color = Salmon, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${i + 1} $n", color = Salmon, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1062,8 +1062,8 @@ private fun SummaryColumn(title: String, items: List<String>, modifier: Modifier
 @Composable
 private fun SummaryStat(title: String, value: String, modifier: Modifier) {
     Column(modifier) {
-        Text(title, color = Color.White.copy(alpha = 0.7f), fontFamily = SpotifyMix, fontSize = 11.sp)
-        Text(value, color = Salmon, fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Black, fontSize = 24.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = Color.White.copy(alpha = 0.7f), fontFamily = SFProText, fontSize = 11.sp)
+        Text(value, color = Salmon, fontFamily = SFProDisplay, fontWeight = FontWeight.Black, fontSize = 24.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1100,7 +1100,7 @@ private fun Message(text: String, action: String, onAction: () -> Unit) {
         Body(text, Color.White)
         Spacer(Modifier.height(20.dp))
         Text(
-            action, color = Color.Black, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold,
+            action, color = Color.Black, fontFamily = SFProText, fontWeight = FontWeight.Bold,
             modifier = Modifier.clip(CircleShape).background(Color.White).clickable(onClick = onAction).padding(horizontal = 24.dp, vertical = 10.dp),
         )
     }
@@ -1138,7 +1138,7 @@ fun WrappedHubScreen(navController: NavController) {
                                 failure = placeholder(R.drawable.placeholder), modifier = Modifier.size(110.dp).clip(CircleShape),
                             )
                             Spacer(Modifier.height(8.dp))
-                            Text(a.name, color = Color.White, fontFamily = SpotifyMix, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(a.name, color = Color.White, fontFamily = SFProText, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -1173,8 +1173,8 @@ fun WrappedHomeSection(navController: NavController, year: Int = wrappedYear()) 
             }
             Spacer(Modifier.width(14.dp))
             Column {
-                Text("Explore more", color = Color(0xFF98989F), fontFamily = SpotifyMix, fontSize = 14.sp)
-                Text("Your $year Wrapped", color = Color.White, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+                Text("Explore more", color = Color(0xFF98989F), fontFamily = SFProText, fontSize = 14.sp)
+                Text("Your $year Wrapped", color = Color.White, fontFamily = SFProText, fontWeight = FontWeight.Bold, fontSize = 24.sp)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -1216,15 +1216,15 @@ private fun HubCard(backdrop: Backdrop, caption: String, onClick: () -> Unit, ar
             art()
         }
         Spacer(Modifier.height(8.dp))
-        Text(caption, color = Color(0xFF98989F), fontFamily = SpotifyMix, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2)
+        Text(caption, color = Color(0xFF98989F), fontFamily = SFProText, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2)
     }
 }
 
 @Composable
 private fun HubSection(title: String, onSeeAll: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = Color.White, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.weight(1f))
-        Text("Show all", color = Color(0xFF98989F), fontFamily = SpotifyMix, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onSeeAll))
+        Text(title, color = Color.White, fontFamily = SFProText, fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.weight(1f))
+        Text("Show all", color = Color(0xFF98989F), fontFamily = SFProText, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onSeeAll))
     }
 }
 
@@ -1232,15 +1232,15 @@ private fun HubSection(title: String, onSeeAll: () -> Unit) {
 @Composable
 private fun SongRow(i: Int, t: SpotifyTrack, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("${i + 1}", color = Color(0xFF98989F), fontFamily = SpotifyMix, fontSize = 15.sp, modifier = Modifier.width(30.dp))
+        Text("${i + 1}", color = Color(0xFF98989F), fontFamily = SFProText, fontSize = 15.sp, modifier = Modifier.width(30.dp))
         GlideImage(
             model = t.album?.images?.lastOrNull()?.url, contentDescription = null, contentScale = ContentScale.Crop,
             failure = placeholder(R.drawable.placeholder), modifier = Modifier.size(50.dp),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(t.name, color = Color.White, fontFamily = SpotifyMix, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(t.artists.joinToString { it.name }, color = Color(0xFF98989F), fontFamily = SpotifyMix, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.name, color = Color.White, fontFamily = SFProText, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.artists.joinToString { it.name }, color = Color(0xFF98989F), fontFamily = SFProText, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1292,20 +1292,20 @@ fun WrappedListScreen(navController: NavController, kind: String) {
                                 .padding(horizontal = 16.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("${i + 1}", color = Color(0xFF98989F), fontFamily = SpotifyMix, fontSize = 15.sp, modifier = Modifier.width(30.dp))
+                            Text("${i + 1}", color = Color(0xFF98989F), fontFamily = SFProText, fontSize = 15.sp, modifier = Modifier.width(30.dp))
                             GlideImage(
                                 model = a.images.lastOrNull()?.url ?: a.images.firstOrNull()?.url, contentDescription = null, contentScale = ContentScale.Crop,
                                 failure = placeholder(R.drawable.placeholder), modifier = Modifier.size(54.dp).clip(CircleShape),
                             )
                             Spacer(Modifier.width(12.dp))
-                            Text(a.name, color = Color.White, fontFamily = SpotifyMix, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(a.name, color = Color.White, fontFamily = SFProText, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
                 else -> {
                     item {
-                        Text("Your Feed", color = Color.White, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold, fontSize = 28.sp, modifier = Modifier.padding(horizontal = 16.dp))
-                        Text("Highlights from your ${s.year}.", color = Color(0xFF98989F), fontFamily = SpotifyMix, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
+                        Text("Your Feed", color = Color.White, fontFamily = SFProText, fontWeight = FontWeight.Bold, fontSize = 28.sp, modifier = Modifier.padding(horizontal = 16.dp))
+                        Text("Highlights from your ${s.year}.", color = Color(0xFF98989F), fontFamily = SFProText, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, bottom = 12.dp))
                     }
                     item {
                         FeedCard(Backdrop.SWIRL) {
@@ -1390,8 +1390,8 @@ private fun ListHeader(backdrop: Backdrop, title: String, subtitle: String, art:
             art()
         }
         Spacer(Modifier.height(16.dp))
-        Text(title, color = Color.White, fontFamily = SpotifyMix, fontWeight = FontWeight.Bold, fontSize = 24.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-        Text(subtitle, color = Color(0xFF98989F), fontFamily = SpotifyMix, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+        Text(title, color = Color.White, fontFamily = SFProText, fontWeight = FontWeight.Bold, fontSize = 24.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        Text(subtitle, color = Color(0xFF98989F), fontFamily = SFProText, fontSize = 14.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
     }
 }
 

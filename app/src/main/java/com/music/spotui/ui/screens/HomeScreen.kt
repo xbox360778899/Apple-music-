@@ -89,6 +89,12 @@ fun HomeScreen(navController: NavController) {
     val context = LocalContext.current
     val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
 
+    val hasMusicBackend = remember {
+        com.music.spotui.data.api.SpotifySession.spDc(context).isNotBlank()
+    }
+    val homeViewModel: HomeViewModel? = if (hasMusicBackend) hiltViewModel() else null
+    val homeFeedState = homeViewModel?.home?.collectAsState()?.value
+
     Surface(
         color = MaterialTheme.colorScheme.background,
         modifier = Modifier
@@ -96,10 +102,14 @@ fun HomeScreen(navController: NavController) {
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
     ) {
-        // Hybrid Apple Music Listen Now: uses Apple Music API (MusicKit) when configured,
-        // and seamlessly falls back to local Listening History, Local Playlists, and LiveCatalog.
-        // Playback always runs via YouTube/InnerTube + FLAC fallback.
-        LocalListenNowScreen(navController = navController, accountName = appleAccount.name)
+        if (homeFeedState is Response.Success && homeFeedState.data.sections.isNotEmpty()) {
+            // Silent catalog feed rendered with authentic Apple Music styling.
+            // Audio playback and downloads always resolve via YouTube/InnerTube + FLAC fallback.
+            HomeFeedContent(navController = navController, feed = homeFeedState.data)
+        } else {
+            // Local-first Apple Music Listen Now using Listening History, Local Playlists, and LiveCatalog.
+            LocalListenNowScreen(navController = navController, accountName = appleAccount.name)
+        }
     }
 }
 

@@ -18,12 +18,20 @@ data class AppleAccount(
     val plan: String = "Apple Music Individual",
     val avatarColorHex: Long = 0xFFFA2D48L,
     val signedIn: Boolean = false,
+    val authProvider: String = "apple_local",
     val createdAt: Long = System.currentTimeMillis(),
 ) {
     val initial: String
         get() = name.trim().firstOrNull()?.uppercase()
             ?: email.trim().firstOrNull()?.uppercase()
             ?: "A"
+
+    val providerLabel: String
+        get() = when (authProvider) {
+            "google" -> "Google Account"
+            "music_account" -> "Connected Music Account"
+            else -> "Apple ID · Local Profile"
+        }
 }
 
 data class AppleDevice(
@@ -75,6 +83,7 @@ object AppleAccountStore {
         email: String,
         plan: String = "Apple Music Individual",
         avatarColorHex: Long = 0xFFFA2D48L,
+        authProvider: String = "apple_local",
     ) {
         val cleanName = name.trim().ifBlank { "Apple Music Listener" }
         val cleanEmail = email.trim().ifBlank { "listener@icloud.com" }
@@ -84,6 +93,7 @@ object AppleAccountStore {
             plan = plan.ifBlank { "Apple Music Individual" },
             avatarColorHex = avatarColorHex,
             signedIn = true,
+            authProvider = authProvider.ifBlank { "apple_local" },
             createdAt = if (account.createdAt > 0L) account.createdAt else System.currentTimeMillis(),
         )
         save(context, updated)
@@ -139,6 +149,7 @@ object AppleAccountStore {
             put("plan", value.plan)
             put("avatarColorHex", value.avatarColorHex)
             put("signedIn", value.signedIn)
+            put("authProvider", value.authProvider)
             put("createdAt", value.createdAt)
         }
         context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -160,6 +171,7 @@ object AppleAccountStore {
                 plan = obj.optString("plan", "Apple Music Individual"),
                 avatarColorHex = obj.optLong("avatarColorHex", 0xFFFA2D48L),
                 signedIn = obj.optBoolean("signedIn", false),
+                authProvider = obj.optString("authProvider", "apple_local"),
                 createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
             )
         }.getOrDefault(AppleAccount())

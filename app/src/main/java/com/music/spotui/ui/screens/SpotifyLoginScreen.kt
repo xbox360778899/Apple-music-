@@ -9,7 +9,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,25 +20,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,18 +40,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -67,31 +54,29 @@ import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.SpotifyAuth
 import com.music.spotui.R
+import com.music.spotui.data.api.Api
 import com.music.spotui.data.api.SpotifySession
 import com.music.spotui.data.api.SpotifyTokenProvider
+import com.music.spotui.data.preferences.AppleAccountStore
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.SFProDisplay
+import com.music.spotui.ui.theme.SFProText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
 
-private const val USER_AGENT_DESKTOP =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-
-private const val SPOTIFY_GREEN = 0xFFFA2D48
-
 /**
- * Spotify-style native login. The user types their email + password into a
- * custom form; under the hood a hidden WebView loads Spotify's real login page
- * and we inject the credentials via JavaScript, then capture the `sp_dc` cookie
- * exactly as before. If Spotify throws a captcha / challenge that we can't drive
- * headlessly, the WebView is revealed so the user can finish in-page.
+ * Apple Music-styled OAuth sheet for connecting the silent catalog/metadata
+ * Music Account backend. Presents Apple Music chrome (pure white/black surface,
+ * Apple Music logo, #FA2D48 accents, close button) over the in-app WebView.
+ * Audio playback and downloads remain on YouTube/InnerTube + FLAC fallback.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -99,41 +84,28 @@ fun SpotifyLoginScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var showPassword by remember { mutableStateOf(false) }
-
     var isProcessing by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     var hasError by remember { mutableStateOf(false) }
-    var showWebFallback by remember { mutableStateOf(false) }
 
     val pageReady = remember { AtomicBoolean(false) }
     val tokenFetchStarted = remember { AtomicBoolean(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    // The off-screen full-size playback WebView is attached above Compose. Remove it
-    // while login is visible or it can intercept/draw over this WebView.
+    // Detach off-screen playback WebView so it doesn't interfere with sign-in touches.
     LaunchedEffect(Unit) {
         com.music.spotui.di.SpotifyWebPlayer.detach()
     }
 
     val navigateToHome: () -> Unit = {
         com.music.spotui.di.SpotifyWebPlayer.attach(context as Activity)
-        // Spotify owns the catalog; playback source is an explicit next-step choice.
-        val source = com.music.spotui.data.preferences.getPrimaryMusicSource(context)
-        val needsSourceLogin = source == null ||
-            (source == com.music.spotui.data.preferences.MusicSource.YOUTUBE_MUSIC &&
-                !com.music.spotui.data.preferences.isYoutubeLoggedIn(context))
-        if (needsSourceLogin) {
-            navController.navigate(Routes.MusicSource.route) { popUpTo(Routes.Login.route) { inclusive = true } }
-        } else {
-            finishOnboarding(navController, Routes.Login.route)
+        Api.clear()
+        navController.navigate(Routes.Home.route) {
+            popUpTo(0) { inclusive = true }
         }
     }
 
-    // Poll for the sp_dc cookie — it's set on .spotify.com the moment login
-    // succeeds, regardless of which page the (hidden) WebView ends up on.
+    // Poll for the session cookie set when OAuth completes.
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000)
@@ -158,18 +130,13 @@ fun SpotifyLoginScreen(navController: NavController) {
     val divider = MaterialTheme.colorScheme.outlineVariant
 
     Box(modifier = Modifier.fillMaxSize().background(bg)) {
-        // Login is 100% Spotify's own web page in a full-screen WebView — no custom
-        // form or credential injection. We just watch for the sp_dc cookie (polled
-        // above) to know when the user has signed in, then exchange it for a token.
         AndroidView(
-            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 68.dp),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 72.dp),
             factory = { ctx ->
                 val cookieManager = CookieManager.getInstance()
                 cookieManager.setAcceptCookie(true)
                 cookieManager.removeAllCookies(null)
                 cookieManager.flush()
-                // Leftover storage from an earlier attempt or the player makes Spotify answer
-                // "Oops! Something went wrong" (a flow it can't match with its own state).
                 android.webkit.WebStorage.getInstance().deleteAllData()
 
                 WebView(ctx).apply {
@@ -186,10 +153,6 @@ fun SpotifyLoginScreen(navController: NavController) {
                     settings.useWideViewPort = true
                     settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                     settings.javaScriptCanOpenWindowsAutomatically = true
-                    // Keep the WebView's REAL (mobile Chrome) User-Agent for login —
-                    // a spoofed desktop UA on a phone trips Spotify's reCAPTCHA bot
-                    // check and it wrongly returns "Incorrect email or password".
-                    // But strip the WebView markers ("; wv", "Version/4.0") so it reads as Chrome.
                     settings.userAgentString = WebSettings.getDefaultUserAgent(ctx)
                         .replace("; wv", "")
                         .replace(Regex("""Version/\d+(\.\d+)* """), "")
@@ -213,18 +176,28 @@ fun SpotifyLoginScreen(navController: NavController) {
             },
         )
 
-        // Apple Music-style adaptive header with logo, status subtitle, and progress indicator.
+        // Apple Music Account header sheet chrome (zero third-party branding).
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(bg)
                 .statusBarsPadding(),
         ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(secondary.copy(alpha = 0.3f)),
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(68.dp)
+                    .height(60.dp)
                     .padding(horizontal = 16.dp),
             ) {
                 Image(
@@ -232,22 +205,24 @@ fun SpotifyLoginScreen(navController: NavController) {
                     contentDescription = "Apple Music",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp)),
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(9.dp)),
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Apple Music",
+                        text = "Apple Music Account",
                         color = onBg,
+                        fontFamily = SFProDisplay,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
                         letterSpacing = (-0.3).sp,
                     )
                     Text(
-                        text = if (isProcessing) statusMessage.ifBlank { "Signing in…" }
-                               else "Sign in to connect your library",
+                        text = if (isProcessing) statusMessage.ifBlank { "Connecting account…" }
+                               else "Secure catalog & library sign-in",
                         color = if (hasError) Color(0xFFFF3B30) else secondary,
+                        fontFamily = SFProText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -259,6 +234,25 @@ fun SpotifyLoginScreen(navController: NavController) {
                         strokeWidth = 2.5.dp,
                         modifier = Modifier.size(22.dp),
                     )
+                } else {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { navController.popBackStack() },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = AppPalette,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
             HorizontalDivider(color = divider, thickness = 0.5.dp)
@@ -266,11 +260,6 @@ fun SpotifyLoginScreen(navController: NavController) {
     }
 }
 
-/**
- * Besides the User-Agent, a WebView gives itself away with "X-Requested-With: <package>" on
- * every request and an "Android WebView" brand in the Sec-CH-UA client hints. Make both match
- * the mobile Chrome User-Agent.
- */
 private fun hideWebViewIdentity(settings: WebSettings) {
     if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
         WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
@@ -292,13 +281,6 @@ private fun hideWebViewIdentity(settings: WebSettings) {
     }
 }
 
-/**
- * Spotify's passwordless step (/login/code/send) answers "internal_error" ("Oops! Something went
- * wrong") when it sees "X-Requested-With: <our package>", which older WebViews add even with the
- * allowlist emptied. WebView only adds it when the request has none, so the page's own requests
- * set the browser-standard "XMLHttpRequest" (same-origin only: a custom header cross-origin
- * would trigger CORS preflights).
- */
 private val OVERRIDE_REQUESTED_WITH_JS = """
     (function(){
       if (window.__spotuiXrw) return; window.__spotuiXrw = true;
@@ -324,7 +306,6 @@ private val OVERRIDE_REQUESTED_WITH_JS = """
     })();
 """.trimIndent()
 
-/** Spotify sometimes computes its login <main> at ~48px tall inside WebView. */
 private fun fixSpotifyLoginLayout(webView: WebView) {
     webView.post {
         val viewportHeight = webView.height.coerceAtLeast(1)
@@ -343,211 +324,6 @@ private fun fixSpotifyLoginLayout(webView: WebView) {
             """.trimIndent(),
             null,
         )
-    }
-}
-
-@Composable
-private fun LoginForm(
-    email: String,
-    onEmail: (String) -> Unit,
-    password: String,
-    onPassword: (String) -> Unit,
-    showPassword: Boolean,
-    onTogglePassword: () -> Unit,
-    isProcessing: Boolean,
-    statusMessage: String,
-    hasError: Boolean,
-    onSubmit: () -> Unit,
-    onUseWeb: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.height(72.dp))
-        Icon(
-            painter = painterResource(id = R.drawable.logo),
-            contentDescription = "Spotify",
-            tint = Color(SPOTIFY_GREEN),
-            modifier = Modifier.size(56.dp),
-        )
-        Spacer(Modifier.height(28.dp))
-        Text(
-            "Log in to Spotify",
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 26.sp,
-        )
-        Spacer(Modifier.height(32.dp))
-
-        Text(
-            "Email or username",
-            color = Color.White,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(6.dp))
-        OutlinedTextField(
-            value = email,
-            onValueChange = onEmail,
-            singleLine = true,
-            placeholder = { Text("Email or username", color = Color(0xFF8A8A8A)) },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Next,
-            ),
-            colors = spotifyFieldColors(),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(Modifier.height(16.dp))
-        Text(
-            "Password",
-            color = Color.White,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(6.dp))
-        OutlinedTextField(
-            value = password,
-            onValueChange = onPassword,
-            singleLine = true,
-            placeholder = { Text("Password", color = Color(0xFF8A8A8A)) },
-            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done,
-            ),
-            trailingIcon = {
-                IconButton(onClick = onTogglePassword) {
-                    Icon(
-                        painter = painterResource(
-                            id = if (showPassword) R.drawable.visibility else R.drawable.visibility_off
-                        ),
-                        contentDescription = "Toggle password",
-                        tint = Color(0xFF98989F),
-                    )
-                }
-            },
-            colors = spotifyFieldColors(),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        if (statusMessage.isNotBlank()) {
-            Spacer(Modifier.height(14.dp))
-            Text(
-                statusMessage,
-                color = if (hasError) Color(0xFFFF5252) else Color(0xFF98989F),
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-            )
-        }
-
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = onSubmit,
-            enabled = !isProcessing,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(SPOTIFY_GREEN),
-                contentColor = Color.Black,
-                disabledContainerColor = Color(0xFF12863B),
-            ),
-            shape = RoundedCornerShape(50),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) {
-            if (isProcessing) {
-                CircularProgressIndicator(
-                    color = Color.Black,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(22.dp),
-                )
-            } else {
-                Text("Log In", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        TextButton(onClick = onUseWeb, enabled = !isProcessing) {
-            Text(
-                "Trouble logging in? Use the Spotify web page",
-                color = Color(0xFF98989F),
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-            )
-        }
-        // Full web signup: reveals the real Spotify page (its "Sign up" link works
-        // there since the WebView navigation is unrestricted).
-        TextButton(onClick = onUseWeb, enabled = !isProcessing) {
-            Text(
-                "Don't have an account? Sign up",
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Spacer(Modifier.height(40.dp))
-    }
-}
-
-@Composable
-private fun spotifyFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = Color.White,
-    unfocusedTextColor = Color.White,
-    cursorColor = Color.White,
-    focusedBorderColor = Color.White,
-    unfocusedBorderColor = Color(0xFF727272),
-    focusedContainerColor = Color(0xFF000000),
-    unfocusedContainerColor = Color(0xFF000000),
-)
-
-/**
- * Fill Spotify's login form with [email] / [password] and submit it. React tracks
- * the input value internally, so we set it through the native value setter and
- * dispatch input/change events for it to register. Returns the script's verdict:
- * "SUBMIT" (clicked login), "NOFORM" (page not ready), or "NOBTN".
- */
-private suspend fun injectCredentials(webView: WebView?, email: String, password: String): String {
-    webView ?: return "NOFORM"
-    val u = JSONObject.quote(email)
-    val p = JSONObject.quote(password)
-    val js = """
-        (function(){
-          function setVal(el, val){
-            try {
-              var proto = window.HTMLInputElement.prototype;
-              var setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
-              setter.call(el, val);
-            } catch(e) { el.value = val; }
-            el.dispatchEvent(new Event('input', {bubbles:true}));
-            el.dispatchEvent(new Event('change', {bubbles:true}));
-          }
-          var u = document.querySelector('#login-username, input[data-testid=login-username], input[autocomplete=username], input[name=username], input[type=email]');
-          var p = document.querySelector('#login-password, input[data-testid=login-password], input[type=password]');
-          if(!u || !p){ return 'NOFORM'; }
-          setVal(u, $u);
-          setVal(p, $p);
-          var b = document.querySelector('#login-button, button[data-testid=login-button], button[type=submit]');
-          if(b){ b.click(); return 'SUBMIT'; }
-          if(p.form){ p.form.submit(); return 'SUBMIT'; }
-          return 'NOBTN';
-        })();
-    """.trimIndent()
-    return withContext(Dispatchers.Main) {
-        val done = kotlinx.coroutines.CompletableDeferred<String>()
-        webView.evaluateJavascript(js) { raw ->
-            done.complete(raw?.trim('"') ?: "NOFORM")
-        }
-        done.await()
     }
 }
 
@@ -576,33 +352,42 @@ private fun finishLogin(
     if (spDc.isNullOrBlank()) {
         setProcessing(true)
         setError(true)
-        setStatus("Couldn't read login cookie. Make sure you completed the Spotify login, then try again.")
+        setStatus("Couldn't read sign-in session. Please try again.")
         tokenFetchStarted.set(false)
         return
     }
 
     setProcessing(true)
     setError(false)
-    setStatus("Connecting…")
+    setStatus("Connecting Apple Music Account…")
     view?.stopLoading()
     view?.loadUrl("about:blank")
 
     scope.launch(Dispatchers.IO) {
         SpotifySession.setSpDc(activity, spDc)
-        // The community TOTP/gist fetch is occasionally flaky — retry a couple times.
         repeat(3) { attempt ->
-            // Through the provider so the token's expiry is recorded and reused.
             if (SpotifyTokenProvider.ensureToken(activity, force = true)) {
-                withContext(Dispatchers.Main) { setStatus("Success!") }
-                delay(300)
+                // Populate the local Apple Account profile silently with the connected account info.
+                val me = runCatching { Spotify.me().getOrNull() }.getOrNull()
+                val current = AppleAccountStore.getAccount(activity)
+                AppleAccountStore.signIn(
+                    context = activity,
+                    name = me?.displayName?.takeIf { it.isNotBlank() } ?: current.name.ifBlank { "Apple Music Listener" },
+                    email = me?.email?.takeIf { it.isNotBlank() } ?: current.email.ifBlank { "listener@icloud.com" },
+                    plan = current.plan.ifBlank { AppleAccountStore.plans.first() },
+                    avatarColorHex = current.avatarColorHex,
+                    authProvider = "music_account",
+                )
+                withContext(Dispatchers.Main) { setStatus("Connected!") }
+                delay(250)
                 withContext(Dispatchers.Main) { onSuccess() }
                 return@launch
             }
-            Timber.e("Spotify token fetch failed (attempt ${attempt + 1})")
+            Timber.e("Music account token fetch failed (attempt ${attempt + 1})")
             if (attempt < 2) delay(800)
         }
         withContext(Dispatchers.Main) {
-            setStatus("Login failed. Check your connection and try again.")
+            setStatus("Sign-in failed. Check your connection and try again.")
             setError(true)
         }
         tokenFetchStarted.set(false)
