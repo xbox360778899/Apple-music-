@@ -69,6 +69,7 @@ import com.music.spotui.data.entity.HomeSection
 import com.music.spotui.ui.components.Loader
 import com.music.spotui.ui.components.AppleArtworkCard
 import com.music.spotui.ui.components.AppleLargeTitle
+import com.music.spotui.ui.components.AppleProfileIconButton
 import com.music.spotui.ui.components.AppleSectionHeader
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.albumRoute
@@ -208,7 +209,7 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
             HomeHeaderRow(navController)
         }
 
-        // Apple Music API Recently Played (when Music User Token is configured)
+        // Apple Music API Recently Played — large hero cards (when Music User Token is configured)
         if (amSnapshot.recentlyPlayed.isNotEmpty()) {
             item {
                 AppleSectionHeader(
@@ -217,7 +218,7 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
                 )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     val amRecent = amSnapshot.recentlyPlayed.take(15)
                     val cachedSongs = amRecent.map {
@@ -225,11 +226,11 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
                     }
                     items(amRecent.size) { i ->
                         val track = amRecent[i]
-                        AppleArtworkCard(
+                        AppleHeroCard(
                             imageUrl = track.artworkUrl,
+                            eyebrow = "RECENTLY PLAYED",
                             title = track.title,
                             subtitle = track.artist,
-                            size = 156.dp,
                             onClick = {
                                 scope.launch {
                                     val resolved = com.music.spotui.data.applemusic.AppleMusicRepository
@@ -248,10 +249,10 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
         // Apple Music API Recommendations (when Music User Token is configured)
         if (amSnapshot.recommendations.isNotEmpty()) {
             item {
-                AppleSectionHeader(title = "For You on Apple Music")
+                AppleSectionHeader(title = "For You")
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     val recs = amSnapshot.recommendations.take(12)
                     items(recs.size) { i ->
@@ -268,7 +269,7 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
             }
         }
 
-        // Top Picks — uses live high-res artwork from LiveCatalog (tapping plays via innertube/YouTube)
+        // Top Picks — large full-bleed hero artwork cards (24-30pt titles, 12dp radius)
         if (catalog.topSongs.isNotEmpty()) {
             item {
                 AppleSectionHeader(
@@ -277,24 +278,27 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
                 )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     val picks = catalog.topSongs.take(12)
                     items(picks.size) { i ->
                         val song = picks[i]
-                        AppleArtworkCard(
+                        AppleHeroCard(
                             imageUrl = song.coverUri,
+                            eyebrow = "TOP PICK FOR YOU",
                             title = song.title,
                             subtitle = song.singer,
-                            size = 172.dp,
-                            onClick = { playerViewModel.playSongAt(catalog.topSongs, i, context) },
+                            onClick = {
+                                playerViewModel.updateQueue(catalog.topSongs)
+                                playerViewModel.playSongAt(catalog.topSongs, i, context)
+                            },
                         )
                     }
                 }
             }
         }
 
-        // Recently Played (from local listening history when Apple Music API has none)
+        // Recently Played — large hero cards (from local listening history when Apple Music API has none)
         if (amSnapshot.recentlyPlayed.isEmpty() && distinctHistory.isNotEmpty()) {
             item {
                 AppleSectionHeader(
@@ -303,7 +307,7 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
                 )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     val items = distinctHistory.take(15)
                     val songsList = items.map { h ->
@@ -318,12 +322,15 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
                     }
                     items(items.size) { i ->
                         val entry = items[i]
-                        AppleArtworkCard(
+                        AppleHeroCard(
                             imageUrl = entry.image,
+                            eyebrow = "LISTEN AGAIN",
                             title = entry.title,
                             subtitle = entry.singer,
-                            size = 156.dp,
-                            onClick = { playerViewModel.playSongAt(songsList, i, context) },
+                            onClick = {
+                                playerViewModel.updateQueue(songsList)
+                                playerViewModel.playSongAt(songsList, i, context)
+                            },
                         )
                     }
                 }
@@ -506,76 +513,113 @@ private fun AppleLocalHistoryStrip(navController: NavController) {
     }
 }
 
-/** Apple Music-style top header: bold "Listen Now" title, update pill + Apple ID profile avatar,
- *  and scrollable quick-access chips below. */
+/** Large full-bleed Apple Music hero artwork card (12dp radius, 24-28pt bold title). */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-private fun HomeHeaderRow(navController: NavController) {
-    val context = LocalContext.current
-    val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
-    val initial = appleAccount.initial
-    val avatarColor = Color(appleAccount.avatarColorHex)
-
+private fun AppleHeroCard(
+    imageUrl: String,
+    eyebrow: String,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 22.dp, bottom = 10.dp),
+            .width(292.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        Text(
+            text = eyebrow,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            modifier = Modifier.padding(bottom = 6.dp),
+        )
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .height(320.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            Text(
-                text = "Listen Now",
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.8).sp,
+            GlideImage(
+                model = imageUrl,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                loading = placeholder(R.drawable.placeholder),
+                failure = placeholder(R.drawable.placeholder),
+                modifier = Modifier.fillMaxSize(),
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.78f),
+                            ),
+                        )
+                    ),
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(16.dp),
             ) {
-                UpdateButton()
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(avatarColor)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { navController.navigate(Routes.Profile.route) },
-                ) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontSize = 24.sp,
+                    lineHeight = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                if (subtitle.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
                     Text(
-                        text = initial,
-                        color = Color.White,
+                        text = subtitle,
+                        color = Color.White.copy(alpha = 0.85f),
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
             }
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-                .padding(horizontal = 16.dp),
-        ) {
-            HomePill("For You", selected = true) {}
-            HomePill("Browse") { navController.navigate(Routes.Browse.route) }
-            HomePill("Local files") { navController.navigate(Routes.LocalFiles.route) }
-            HomePill("History") { navController.navigate(Routes.History.route) }
-        }
+/** Authentic iOS Apple Music header: 34pt bold "Listen Now" title + clean person.circle profile icon. */
+@Composable
+private fun HomeHeaderRow(navController: NavController) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, top = 22.dp, end = 16.dp, bottom = 6.dp),
+    ) {
+        Text(
+            text = "Listen Now",
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.8).sp,
+        )
+        AppleProfileIconButton(
+            onClick = { navController.navigate(Routes.Profile.route) },
+        )
     }
 }
 

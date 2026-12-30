@@ -42,6 +42,7 @@ import com.music.spotui.ui.screens.PlayerScreen
 import com.music.spotui.ui.screens.PlaylistScreen
 import com.music.spotui.ui.screens.ShowScreen
 import com.music.spotui.ui.screens.QueueScreen
+import com.music.spotui.ui.screens.RadioScreen
 import com.music.spotui.ui.screens.SearchScreen
 import com.music.spotui.ui.screens.SettingsScreen
 import com.music.spotui.ui.viewmodel.PlayerViewModel
@@ -126,6 +127,13 @@ fun MyNavHost(
                 bottomBarPlayerState.value = playerState != ""
             }
             BrowseScreen(navHostController)
+        }
+        composable(Routes.Radio.route){
+            LaunchedEffect(playerState) {
+                bottomBarState.value = true
+                bottomBarPlayerState.value = playerState != ""
+            }
+            RadioScreen(navHostController)
         }
         composable(Routes.Search.route){
             LaunchedEffect(playerState) {

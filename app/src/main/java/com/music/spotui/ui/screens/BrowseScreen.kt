@@ -51,14 +51,16 @@ import com.bumptech.glide.integration.compose.placeholder
 import com.music.spotui.R
 import com.music.spotui.data.api.LiveCatalog
 import com.music.spotui.data.entity.SongsModel
-import com.music.spotui.data.preferences.AppleAccountStore
 import com.music.spotui.ui.components.AppleArtworkCard
+import com.music.spotui.ui.components.AppleProfileIconButton
 import com.music.spotui.ui.components.AppleSectionHeader
 import com.music.spotui.ui.components.SongOptionsSheet
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.navigation.categoryRoute
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.SFProDisplay
+import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.PlayerViewModel
 
 /**
@@ -71,7 +73,6 @@ import com.music.spotui.ui.viewmodel.PlayerViewModel
 fun BrowseScreen(navController: NavController) {
     val context = LocalContext.current
     val playerViewModel: PlayerViewModel = hiltViewModel()
-    val appleAccount = AppleAccountStore.getAccount(context)
     var catalog by remember { mutableStateOf(LiveCatalog.peekCached(context) ?: LiveCatalog.CatalogSnapshot()) }
     var menuSong by remember { mutableStateOf<SongsModel?>(null) }
 
@@ -110,30 +111,17 @@ fun BrowseScreen(navController: NavController) {
                         .padding(start = 20.dp, end = 16.dp, top = 22.dp, bottom = 6.dp),
                 ) {
                     Text(
-                        text = "Browse",
+                        text = "New",
                         color = onBg,
+                        fontFamily = SFProDisplay,
                         fontSize = 34.sp,
+                        lineHeight = 40.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.9).sp,
+                        letterSpacing = (-0.8).sp,
                     )
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color(appleAccount.avatarColorHex))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) { navController.navigate(Routes.Profile.route) },
-                    ) {
-                        Text(
-                            text = appleAccount.initial,
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    AppleProfileIconButton(
+                        onClick = { navController.navigate(Routes.Profile.route) },
+                    )
                 }
             }
 
@@ -181,14 +169,15 @@ fun BrowseScreen(navController: NavController) {
                             loading = placeholder(R.drawable.placeholder),
                             failure = placeholder(R.drawable.placeholder),
                             modifier = Modifier
-                                .size(50.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
                             text = "${i + 1}",
                             color = if (i < 3) AppPalette else secondary,
+                            fontFamily = SFProText,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.width(22.dp),
@@ -197,7 +186,8 @@ fun BrowseScreen(navController: NavController) {
                             Text(
                                 text = song.title,
                                 color = onBg,
-                                fontSize = 15.sp,
+                                fontFamily = SFProText,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -205,7 +195,8 @@ fun BrowseScreen(navController: NavController) {
                             Text(
                                 text = song.singer,
                                 color = secondary,
-                                fontSize = 13.sp,
+                                fontFamily = SFProText,
+                                fontSize = 14.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

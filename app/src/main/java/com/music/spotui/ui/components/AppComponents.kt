@@ -163,36 +163,37 @@ fun MiniPlayer(navController: NavHostController) {
     val miniBgBrush = if (isDark) {
         Brush.horizontalGradient(
             colors = listOf(
-                darkVibrantColor.copy(alpha = 0.88f),
-                Color(0xE81C1C1E),
+                Color(0xE61C1C1E),
+                androidx.compose.ui.graphics.lerp(Color(0xFF1C1C1E), darkVibrantColor, 0.18f).copy(alpha = 0.90f),
             ),
         )
     } else {
-        val softTint = androidx.compose.ui.graphics.lerp(Color.White, darkVibrantColor, 0.08f)
+        val softTint = androidx.compose.ui.graphics.lerp(Color.White, darkVibrantColor, 0.06f)
         Brush.horizontalGradient(
             colors = listOf(
-                Color(0xFAFFFFFF),
-                softTint.copy(alpha = 0.96f),
+                Color(0xEBFFFFFF),
+                softTint.copy(alpha = 0.90f),
             ),
         )
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
+            .height(64.dp)
             .shadow(
-                elevation = if (isDark) 0.dp else 12.dp,
-                shape = RoundedCornerShape(16.dp),
-                ambientColor = Color.Black.copy(alpha = 0.08f),
-                spotColor = Color.Black.copy(alpha = 0.12f),
+                elevation = if (isDark) 0.dp else 14.dp,
+                shape = RoundedCornerShape(12.dp),
+                ambientColor = Color.Black.copy(alpha = 0.10f),
+                spotColor = Color.Black.copy(alpha = 0.14f),
             )
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(miniBgBrush)
             .border(
                 width = 0.5.dp,
                 color = borderColor,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(12.dp),
             )
             .clipToBounds(),
     ) {
@@ -201,13 +202,14 @@ fun MiniPlayer(navController: NavHostController) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
+                .height(64.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) {
                     navController.navigate(Routes.Player.route)
                 }
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.Start,
@@ -219,7 +221,7 @@ fun MiniPlayer(navController: NavHostController) {
                 GlideImage(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(10.dp)),
+                        .clip(RoundedCornerShape(12.dp)),
                     model = songCoverUri,
                     contentScale = ContentScale.Crop,
                     failure = placeholder(R.drawable.placeholder),
@@ -231,66 +233,32 @@ fun MiniPlayer(navController: NavHostController) {
                     Text(
                         text = songTitle.ifBlank { "Not Playing" },
                         color = primaryInk,
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = songSinger,
-                        color = secondaryInk,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (songSinger.isNotBlank()) {
+                        Text(
+                            text = songSinger,
+                            color = secondaryInk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isLiked) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        tint = AppPalette,
-                        modifier = Modifier
-                            .size(21.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) { showSavedIn = true },
-                        contentDescription = "Saved",
-                    )
-                } else {
-                    Icon(
-                        modifier = Modifier
-                            .size(21.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                addLikedSongId(context, songId.toString())
-                                isLiked = true
-                                miniPlayerViewModel.updateLikeState(!likeState)
-                                com.music.spotui.data.api.SpotifySync.setTrackSaved(
-                                    context,
-                                    currentTrack?.spotifyTrackId.orEmpty(),
-                                    true,
-                                )
-                            },
-                        painter = painterResource(id = R.drawable.ic_add),
-                        tint = primaryInk.copy(alpha = 0.85f),
-                        contentDescription = "Add",
-                    )
-                }
-
                 Icon(
-                    painter = if (songPlayingState)
-                        painterResource(id = R.drawable.ic_playing)
-                    else
-                        painterResource(id = R.drawable.play_svgrepo_com),
+                    painter = painterResource(
+                        id = if (songPlayingState) R.drawable.ic_playing else R.drawable.play_svgrepo_com
+                    ),
                     contentDescription = if (songPlayingState) "Pause" else "Play",
                     tint = primaryInk,
                     modifier = Modifier
@@ -346,10 +314,11 @@ fun MiniPlayer(navController: NavHostController) {
         LinearProgressIndicator(
             progress = { songProgress.coerceIn(0f, 1f) },
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(2.dp),
             color = AppPalette,
-            trackColor = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f),
+            trackColor = Color.Transparent,
         )
     }
 }

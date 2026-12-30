@@ -195,7 +195,7 @@ fun LibraryScreen(navController: NavController) {
                 text = "Library",
                 fontWeight = FontWeight.Bold,
                 color = onBg,
-                fontSize = 32.sp,
+                fontSize = 34.sp,
                 letterSpacing = (-0.8).sp,
                 modifier = Modifier.weight(1f),
             )
@@ -216,7 +216,7 @@ fun LibraryScreen(navController: NavController) {
                 contentDescription = "Search library",
                 tint = AppPalette,
                 modifier = Modifier
-                    .padding(end = 14.dp)
+                    .padding(end = 10.dp)
                     .size(23.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -226,21 +226,9 @@ fun LibraryScreen(navController: NavController) {
                         if (!searchActive) searchQuery = ""
                     },
             )
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color(appleAccount.avatarColorHex))
-                    .clickable { navController.navigate(Routes.Profile.route) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = appleAccount.initial,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            com.music.spotui.ui.components.AppleProfileIconButton(
+                onClick = { navController.navigate(Routes.Profile.route) },
+            )
         }
 
         // Grid/list switch, like the icon at the top-right of the library.

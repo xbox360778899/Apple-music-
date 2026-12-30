@@ -391,10 +391,10 @@ fun PlayerScreen(navController: NavController) {
                 if (queueSongs.isEmpty()) {
                     GlideImage(
                         modifier = Modifier
-                            .sizeIn(maxWidth = 385.dp, maxHeight = 385.dp)
+                            .sizeIn(maxWidth = 340.dp, maxHeight = 340.dp)
                             .aspectRatio(1f)
-                            .padding(20.dp)
-                            .clip(RoundedCornerShape(20.dp))
+                            .padding(16.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .alpha(if (canvasUrl != null) 0f else 1f),
                         model = songCoverUri,
                         contentScale = ContentScale.Crop,
@@ -403,14 +403,14 @@ fun PlayerScreen(navController: NavController) {
                     HorizontalPager(
                         state = artworkPagerState,
                         modifier = Modifier
-                            .sizeIn(maxWidth = 385.dp, maxHeight = 385.dp)
+                            .sizeIn(maxWidth = 340.dp, maxHeight = 340.dp)
                             .aspectRatio(1f),
                     ) { page ->
                         GlideImage(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(20.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                                .padding(16.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .alpha(if (canvasUrl != null) 0f else 1f),
                             model = queueSongs.getOrNull(page)?.coverUri ?: songCoverUri,
                             contentScale = ContentScale.Crop,
@@ -479,9 +479,9 @@ fun PlayerScreen(navController: NavController) {
                         .fillMaxWidth()
                         .padding(16.dp, 20.dp, 16.dp, 0.dp),
                     colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = Color(0xFF48484A)
+                        thumbColor = AppPalette,
+                        activeTrackColor = AppPalette,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.25f)
                     )
                 )
 
@@ -783,20 +783,9 @@ fun PlayerInfo(
                     // Mirror the like to the real Spotify account.
                     com.music.spotui.data.api.SpotifySync.setTrackSaved(context, spotifyTrackId, isLiked.value)
                 },
-            painter = if (isLiked.value){
-                painterResource(id = R.drawable.added)
-            }
-            else{
-                painterResource(id = R.drawable.ic_add)
-            }
-            ,
-            tint = if (isLiked.value){
-                Color(AppPalette.toArgb())
-            }
-            else{
-                Color.White
-            },
-            contentDescription = ""
+            imageVector = if (isLiked.value) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            tint = if (isLiked.value) AppPalette else Color.White.copy(alpha = 0.85f),
+            contentDescription = if (isLiked.value) "Liked" else "Like"
         )
     }
     }
@@ -922,9 +911,9 @@ fun PlayerFull(
             modifier = Modifier
                 // requiredSize forces an exact 64×64 square even if the parent Column
                 // constrains height — .size() alone let it get squished into an ellipse.
-                .requiredSize(72.dp)
+                .requiredSize(64.dp)
                 .clip(CircleShape)
-                .background(Color(AppPalette.toArgb()))
+                .background(AppPalette)
                 .clickable {
                     if (songPlayingState) {
                         SongPlayer.pause()

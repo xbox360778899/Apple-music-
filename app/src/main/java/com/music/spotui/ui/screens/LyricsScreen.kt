@@ -80,7 +80,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 
 private const val TRANSLATION_ANIMATION_MS = 260
-private val SpotifyTranslationEasing = Easing { fraction ->
+private val AppleTranslationEasing = Easing { fraction ->
     ((cos((fraction + 1f) * Math.PI) / 2.0) + 0.5).toFloat()
 }
 
@@ -256,7 +256,7 @@ fun LyricsScreen(
                                 showTranslation = s.showTranslation,
                                 isActive = index == activeIndex,
                                 synced = lyrics.synced,
-                                fontSize = 20.sp,
+                                fontSize = if (lyrics.synced && index == activeIndex) 28.sp else 20.sp,
                                 onTap = if (lyrics.synced) ({ jumpTo(line.timeMs) }) else null,
                             )
                         }
@@ -458,15 +458,15 @@ private fun LyricsControlPanel(
                 .padding(top = 4.dp, bottom = 4.dp)
                 .size(64.dp)
                 .offset(y = (-8).dp)
-                .background(Color.White, CircleShape),
+                .background(Color(0xFFFA2D48), CircleShape),
         ) {
             Icon(
                 painter = painterResource(
                     if (isPlaying) R.drawable.ic_playing else R.drawable.play_svgrepo_com
                 ),
                 contentDescription = if (isPlaying) "Pause" else "Play",
-                tint = Color.Black,
-                modifier = Modifier.size(36.dp),
+                tint = Color.White,
+                modifier = Modifier.size(34.dp),
             )
         }
     }
@@ -538,12 +538,12 @@ private fun LyricsSeekBar(
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner),
         )
         drawRoundRect(
-            color = Color.White,
+            color = Color(0xFFFA2D48),
             topLeft = Offset(0f, centerY - trackHeight / 2f),
             size = Size(size.width * value, trackHeight),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner),
         )
-        drawCircle(Color.White, radius = 4.dp.toPx(), center = Offset(size.width * value, centerY))
+        drawCircle(Color(0xFFFA2D48), radius = 5.dp.toPx(), center = Offset(size.width * value, centerY))
     }
 }
 
@@ -569,7 +569,7 @@ private fun LyricLineText(
     val target = when {
         !synced -> Color.White.copy(alpha = 0.9f)
         isActive -> Color.White
-        else -> Color.White.copy(alpha = 0.45f)
+        else -> Color.White.copy(alpha = 0.4f)
     }
     val color by animateColorAsState(targetValue = target, label = "lyricColor")
     val translationColor = when {
@@ -581,7 +581,7 @@ private fun LyricLineText(
         targetValue = if (showTranslation == true && !translation.isNullOrBlank()) 0.dp else 5.dp,
         animationSpec = tween(
             durationMillis = TRANSLATION_ANIMATION_MS,
-            easing = SpotifyTranslationEasing,
+            easing = AppleTranslationEasing,
         ),
         label = "lyricSpacing",
     )
@@ -605,37 +605,37 @@ private fun LyricLineText(
             enter = expandVertically(
                 animationSpec = tween(
                     durationMillis = TRANSLATION_ANIMATION_MS,
-                    easing = SpotifyTranslationEasing,
+                    easing = AppleTranslationEasing,
                 ),
                 expandFrom = Alignment.Top,
             ) + slideInVertically(
                 animationSpec = tween(
                     durationMillis = TRANSLATION_ANIMATION_MS,
-                    easing = SpotifyTranslationEasing,
+                    easing = AppleTranslationEasing,
                 ),
                 initialOffsetY = { -it },
             ) + fadeIn(
                 tween(
                     durationMillis = TRANSLATION_ANIMATION_MS,
-                    easing = SpotifyTranslationEasing,
+                    easing = AppleTranslationEasing,
                 ),
             ),
             exit = shrinkVertically(
                 animationSpec = tween(
                     durationMillis = TRANSLATION_ANIMATION_MS,
-                    easing = SpotifyTranslationEasing,
+                    easing = AppleTranslationEasing,
                 ),
                 shrinkTowards = Alignment.Top,
             ) + slideOutVertically(
                 animationSpec = tween(
                     durationMillis = TRANSLATION_ANIMATION_MS,
-                    easing = SpotifyTranslationEasing,
+                    easing = AppleTranslationEasing,
                 ),
                 targetOffsetY = { -it },
             ) + fadeOut(
                 tween(
                     durationMillis = TRANSLATION_ANIMATION_MS,
-                    easing = SpotifyTranslationEasing,
+                    easing = AppleTranslationEasing,
                 ),
             ),
         ) {

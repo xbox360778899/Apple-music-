@@ -28,7 +28,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,9 +75,11 @@ import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.navigation.artistRoute
 import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.SFProDisplay
+import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.ArtistViewModel
 
-private val SpotifyGreen = Color(0xFFFA2D48)
+private val AppleMusicRed = Color(0xFFFA2D48)
 
 private fun grouped(n: Long): String =
     "%,d".format(n)
@@ -86,10 +91,12 @@ fun ArtistScreen(navController: NavController, artistName: String, artistId: Str
 
     LaunchedEffect(artistName, artistId) { artistViewModel.loadArtistOverview(artistName, artistId) }
 
+    val bg = MaterialTheme.colorScheme.background
     Surface(
+        color = bg,
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(bg)
     ) {
         when (val state = overview) {
             is Response.Loading -> Loader()
@@ -145,11 +152,16 @@ private fun ArtistOverviewContent(
         artistViewModel.updateSongState(s.coverUri, s.title, s.singer, true, s.id, index)
     }
 
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardSurface = MaterialTheme.colorScheme.surfaceVariant
+
     LazyColumn(
         contentPadding = PaddingValues(bottom = 130.dp),
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(bg)
     ) {
         // ── Header: big artist image with scrim + name ──
         item {
@@ -172,7 +184,7 @@ private fun ArtistOverviewContent(
                             colors = listOf(
                                 Color.Black.copy(alpha = 0.35f),
                                 Color.Transparent,
-                                Color(AppBackground.toArgb()),
+                                bg,
                             ),
                         )
                     )
@@ -192,9 +204,10 @@ private fun ArtistOverviewContent(
                 )
                 Text(
                     text = displayName,
-                    color = Color.White,
-                    fontSize = 42.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    color = onBg,
+                    fontFamily = SFProDisplay,
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -213,19 +226,20 @@ private fun ArtistOverviewContent(
                     Box(modifier = Modifier
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF4A90E2)),
+                        .background(AppleMusicRed),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("✓", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(6.dp))
-                    Text("Verified Artist", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text("Verified Artist", color = onBg, fontFamily = SFProText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
             }
             overview.monthlyListeners?.let {
                 Text(
                     text = "${grouped(it)} monthly listeners",
-                    color = Color.Gray,
+                    color = secondary,
+                    fontFamily = SFProText,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(16.dp, 2.dp, 16.dp, 0.dp),
                 )
@@ -243,15 +257,13 @@ private fun ArtistOverviewContent(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .border(1.dp, Color.Gray, RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, if (following) AppleMusicRed else secondary.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                         ) {
                             following = !following
-                            // Persist locally and mirror the follow to the real
-                            // Spotify account.
                             if (following) com.music.spotui.data.preferences.addFollowedArtist(context, overview.id, displayName)
                             else com.music.spotui.data.preferences.removeFollowedArtist(context, overview.id)
                             com.music.spotui.data.api.SpotifySync.setArtistFollowed(context, overview.id, following)
@@ -260,7 +272,8 @@ private fun ArtistOverviewContent(
                     ) {
                         Text(
                             text = if (following) "Following" else "Follow",
-                            color = Color.White,
+                            color = if (following) AppleMusicRed else onBg,
+                            fontFamily = SFProText,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -269,7 +282,7 @@ private fun ArtistOverviewContent(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_dots),
                         contentDescription = "",
-                        tint = Color.Gray,
+                        tint = secondary,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -278,7 +291,7 @@ private fun ArtistOverviewContent(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_player_shuffle),
                         contentDescription = "",
-                        tint = Color.White,
+                        tint = onBg,
                         modifier = Modifier
                             .size(26.dp)
                             .clickable(
@@ -290,7 +303,7 @@ private fun ArtistOverviewContent(
                     Box(modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(SpotifyGreen)
+                        .background(AppleMusicRed)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -299,8 +312,8 @@ private fun ArtistOverviewContent(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.play_svgrepo_com),
-                            contentDescription = "",
-                            tint = Color.Black,
+                            contentDescription = "Play",
+                            tint = Color.White,
                             modifier = Modifier.size(26.dp),
                         )
                     }
@@ -313,8 +326,9 @@ private fun ArtistOverviewContent(
             item {
                 Text(
                     text = "Popular",
-                    color = Color.White,
-                    fontSize = 20.sp,
+                    color = onBg,
+                    fontFamily = SFProDisplay,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 4.dp),
                 )
@@ -326,6 +340,50 @@ private fun ArtistOverviewContent(
                     onLongClick = { menuSong = item.song },
                     onPlay = { playTrackAt(index) },
                 )
+                }
+            }
+        } else {
+            item {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 20.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(cardSurface)
+                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                ) {
+                    Text(
+                        text = "No tracks available",
+                        color = onBg,
+                        fontFamily = SFProDisplay,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Connect Apple Music API to see full artist catalog",
+                        color = secondary,
+                        fontFamily = SFProText,
+                        fontSize = 14.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(AppleMusicRed)
+                            .clickable { navController.navigate(Routes.AppleMusicSettings.route) }
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = "Apple Music API Settings",
+                            color = Color.White,
+                            fontFamily = SFProText,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
         }
@@ -437,8 +495,10 @@ private fun PopularTrackRow(
     var isLiked by remember { mutableStateOf(isSongLiked(context, song.id.toString())) }
     val likeState = artistViewModel.likeState.value
     LaunchedEffect(likeState) { isLiked = isSongLiked(context, song.id.toString()) }
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val titleColor =
-        if (song.id == artistViewModel.currentSongId.value) Color(AppPalette.toArgb()) else Color.White
+        if (song.id == artistViewModel.currentSongId.value) AppleMusicRed else onBg
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -454,15 +514,16 @@ private fun PopularTrackRow(
     ) {
         Text(
             text = "${index + 1}",
-            color = Color.Gray,
+            color = secondary,
+            fontFamily = SFProText,
             fontSize = 15.sp,
             modifier = Modifier.width(24.dp),
         )
         GlideImage(
             modifier = Modifier
                 .padding(8.dp, 0.dp, 12.dp, 0.dp)
-                .size(48.dp)
-                .clip(RoundedCornerShape(10.dp)),
+                .size(50.dp)
+                .clip(RoundedCornerShape(12.dp)),
             model = song.coverUri,
             contentScale = ContentScale.Crop,
             failure = placeholder(R.drawable.placeholder),
@@ -470,17 +531,17 @@ private fun PopularTrackRow(
             contentDescription = "",
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = song.title, color = titleColor, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(text = song.title, color = titleColor, fontFamily = SFProText, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             item.playcount?.let {
-                Text(text = grouped(it), color = Color.Gray, fontSize = 12.sp, maxLines = 1)
-            } ?: Text(text = song.singer, color = Color.Gray, fontSize = 12.sp, maxLines = 1)
+                Text(text = grouped(it), color = secondary, fontFamily = SFProText, fontSize = 13.sp, maxLines = 1)
+            } ?: Text(text = song.singer, color = secondary, fontFamily = SFProText, fontSize = 13.sp, maxLines = 1)
         }
         Icon(
-            painter = if (isLiked) painterResource(id = R.drawable.added) else painterResource(id = R.drawable.ic_add),
-            contentDescription = "",
-            tint = if (isLiked) Color.White else Color.Gray,
+            imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            contentDescription = if (isLiked) "Liked" else "Like",
+            tint = if (isLiked) AppleMusicRed else secondary,
             modifier = Modifier
-                .size(20.dp)
+                .size(22.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -498,8 +559,9 @@ private fun PopularTrackRow(
 private fun SectionHeader(title: String) {
     Text(
         text = title,
-        color = Color.White,
-        fontSize = 20.sp,
+        color = MaterialTheme.colorScheme.onBackground,
+        fontFamily = SFProDisplay,
+        fontSize = 22.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(16.dp, 20.dp, 16.dp, 8.dp),
     )
@@ -520,7 +582,7 @@ private fun ReleaseCard(album: AlbumsModel, onClick: () -> Unit) {
         GlideImage(
             modifier = Modifier
                 .size(132.dp)
-                .clip(RoundedCornerShape(10.dp)),
+                .clip(RoundedCornerShape(12.dp)),
             model = album.coverUri,
             contentScale = ContentScale.Crop,
             failure = placeholder(R.drawable.placeholder),
@@ -528,11 +590,12 @@ private fun ReleaseCard(album: AlbumsModel, onClick: () -> Unit) {
             contentDescription = "",
         )
         Spacer(Modifier.height(6.dp))
-        Text(text = album.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text = album.name, color = MaterialTheme.colorScheme.onBackground, fontFamily = SFProText, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         Text(
             text = album.time.ifBlank { album.artists }.let { if (album.time.isNotBlank()) "${album.time} • Album" else it },
-            color = Color.Gray,
-            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = SFProText,
+            fontSize = 12.sp,
             maxLines = 1,
         )
     }
@@ -554,7 +617,7 @@ private fun ReleaseRow(album: AlbumsModel, onClick: () -> Unit) {
         GlideImage(
             modifier = Modifier
                 .size(88.dp)
-                .clip(RoundedCornerShape(10.dp)),
+                .clip(RoundedCornerShape(12.dp)),
             model = album.coverUri,
             contentScale = ContentScale.Crop,
             failure = placeholder(R.drawable.placeholder),
@@ -563,12 +626,13 @@ private fun ReleaseRow(album: AlbumsModel, onClick: () -> Unit) {
         )
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = album.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(text = album.name, color = MaterialTheme.colorScheme.onBackground, fontFamily = SFProText, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             val kind = album.type.replaceFirstChar { it.uppercase() }.ifBlank { "" }
             val year = releaseYear(album)
             Text(
                 text = listOf(year, kind).filter { it.isNotBlank() }.joinToString(" • "),
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = SFProText,
                 fontSize = 13.sp,
                 maxLines = 1,
                 modifier = Modifier.padding(top = 2.dp),
@@ -581,15 +645,15 @@ private fun ReleaseRow(album: AlbumsModel, onClick: () -> Unit) {
 private fun ShowAllButton(onClick: () -> Unit) {
     Box(modifier = Modifier
         .padding(16.dp, 10.dp, 16.dp, 4.dp)
-        .clip(RoundedCornerShape(20.dp))
-        .border(1.dp, Color.Gray, RoundedCornerShape(20.dp))
+        .clip(RoundedCornerShape(12.dp))
+        .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
         .clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
         ) { onClick() }
         .padding(20.dp, 8.dp),
     ) {
-        Text(text = "Show all", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = "Show all", color = AppleMusicRed, fontFamily = SFProText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -604,16 +668,17 @@ fun ArtistReleasesScreen(navController: NavController, artistName: String) {
 
     LaunchedEffect(artistName) { artistViewModel.loadArtistOverview(artistName) }
 
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
     Surface(
+        color = bg,
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(bg)
     ) {
         val data = (overview as? Response.Success)?.data
         val releases = data?.popularReleases ?: emptyList()
         val featuredOn = data?.appearsOn ?: emptyList()
-        // Spotify's Releases view: filter chips + a "Latest release" spotlight,
-        // then releases grouped by kind, newest first.
         val albums = releases.filter { it.type == "album" || it.type == "compilation" }
         val singles = releases.filter { it.type == "single" || it.type == "ep" }
         val untyped = releases.filter { it.type.isBlank() }
@@ -628,7 +693,7 @@ fun ArtistReleasesScreen(navController: NavController, artistName: String) {
             contentPadding = PaddingValues(bottom = 130.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(AppBackground.toArgb()))
+                .background(bg)
         ) {
             item {
                 Row(
@@ -640,8 +705,8 @@ fun ArtistReleasesScreen(navController: NavController, artistName: String) {
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "",
-                        tint = Color.White,
+                        contentDescription = "Back",
+                        tint = onBg,
                         modifier = Modifier
                             .size(26.dp)
                             .clickable(
@@ -652,8 +717,9 @@ fun ArtistReleasesScreen(navController: NavController, artistName: String) {
                     Spacer(Modifier.width(16.dp))
                     Text(
                         text = "Releases",
-                        color = Color.White,
-                        fontSize = 20.sp,
+                        color = onBg,
+                        fontFamily = SFProDisplay,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -711,7 +777,8 @@ fun ArtistReleasesScreen(navController: NavController, artistName: String) {
 private fun ReleaseSectionHeader(title: String) {
     Text(
         text = title,
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onBackground,
+        fontFamily = SFProDisplay,
         fontSize = 22.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(16.dp, 18.dp, 16.dp, 8.dp),
@@ -722,8 +789,8 @@ private fun ReleaseSectionHeader(title: String) {
 private fun ReleaseFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) Color.White else Color(0xFF1C1C1E))
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) AppleMusicRed else MaterialTheme.colorScheme.surfaceVariant)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -732,7 +799,8 @@ private fun ReleaseFilterChip(label: String, selected: Boolean, onClick: () -> U
     ) {
         Text(
             text = label,
-            color = if (selected) Color.Black else Color.White,
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onBackground,
+            fontFamily = SFProText,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -763,7 +831,7 @@ private fun RelatedArtistCard(artist: ArtistsModel, onClick: () -> Unit) {
             contentDescription = "",
         )
         Spacer(Modifier.height(6.dp))
-        Text(text = artist.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-        Text(text = "Artist", color = Color.Gray, fontSize = 11.sp)
+        Text(text = artist.name, color = MaterialTheme.colorScheme.onBackground, fontFamily = SFProText, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text = "Artist", color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = SFProText, fontSize = 11.sp)
     }
 }

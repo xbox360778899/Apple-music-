@@ -63,7 +63,7 @@ import com.music.spotui.data.preferences.removeLikedSongId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val SpotifyGreen = Color(0xFFFA2D48)
+private val AppleMusicRed = Color(0xFFFA2D48)
 
 /**
  * Spotify's "Saved in" sheet: Liked Songs plus every user playlist, each row
@@ -116,7 +116,7 @@ fun SavedInSheet(
                 Text("Saved in", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "New playlist",
-                    color = SpotifyGreen,
+                    color = AppleMusicRed,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable(
@@ -139,7 +139,7 @@ fun SavedInSheet(
                         unfocusedContainerColor = Color(0xFF1C1C1E),
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
-                        cursorColor = SpotifyGreen,
+                        cursorColor = AppleMusicRed,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                     ),
@@ -151,7 +151,7 @@ fun SavedInSheet(
                 Row(modifier = Modifier.padding(20.dp, 0.dp, 20.dp, 8.dp)) {
                     Text(
                         "Create",
-                        color = SpotifyGreen,
+                        color = AppleMusicRed,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.clickable(
@@ -272,7 +272,7 @@ private fun SavedInRow(
             }
         }
         if (saved) {
-            Icon(Icons.Default.CheckCircle, contentDescription = "Saved", tint = SpotifyGreen, modifier = Modifier.size(26.dp))
+            Icon(Icons.Default.CheckCircle, contentDescription = "Saved", tint = AppleMusicRed, modifier = Modifier.size(26.dp))
         } else {
             Icon(Icons.Default.Add, contentDescription = "Add", tint = Color(0xFF98989F), modifier = Modifier.size(26.dp))
         }

@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -485,9 +487,9 @@ fun SearchSongRow(
         ) {
             GlideImage(
                 modifier = Modifier
-                    .padding(0.dp, 0.dp, 10.dp, 0.dp)
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(10.dp)),
+                    .padding(0.dp, 0.dp, 12.dp, 0.dp)
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(12.dp)),
                 model = song.coverUri,
                 contentScale = ContentScale.Crop,
                 failure = placeholder(R.drawable.placeholder),
@@ -495,14 +497,28 @@ fun SearchSongRow(
                 contentDescription = "",
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = song.title, color = currentPlayingIndicatorColor, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                Text(text = "Song • ${song.singer}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(
+                    text = song.title,
+                    color = currentPlayingIndicatorColor,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = song.singer,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
             }
         }
 
         Icon(
             modifier = Modifier
-                .size(20.dp)
+                .size(22.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -512,9 +528,9 @@ fun SearchSongRow(
                     isLiked = isSongLiked(context, song.id.toString())
                     searchViewModel.updateLikeState(!searchViewModel.likeState.value)
                 },
-            painter = if (isLiked) painterResource(id = R.drawable.added) else painterResource(id = R.drawable.ic_add),
+            imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
             tint = if (isLiked) AppPalette else MaterialTheme.colorScheme.onSurfaceVariant,
-            contentDescription = "",
+            contentDescription = if (isLiked) "Unlike" else "Like",
         )
     }
 }
@@ -693,7 +709,7 @@ private fun BrowseCategoryTile(
     Box(
         modifier = modifier
             .height(108.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(color)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -736,40 +752,23 @@ private fun BrowseCategoryTile(
 
 @Composable
 fun SearchTopBar(navController: NavController) {
-    val context = LocalContext.current
-    val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = 22.dp, end = 16.dp, bottom = 6.dp),
+            .padding(start = 20.dp, top = 22.dp, end = 16.dp, bottom = 6.dp),
     ) {
         Text(
             text = "Search",
             color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 32.sp,
+            fontSize = 34.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp,
         )
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(Color(appleAccount.avatarColorHex))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { navController.navigate(Routes.Profile.route) },
-        ) {
-            Text(
-                text = appleAccount.initial,
-                color = Color.White,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        com.music.spotui.ui.components.AppleProfileIconButton(
+            onClick = { navController.navigate(Routes.Profile.route) },
+        )
     }
 }
 
@@ -786,17 +785,17 @@ fun SearchStickyBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f))
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 20.dp, vertical = 10.dp)
             .clip(RoundedCornerShape(12.dp))
-            .height(46.dp)
+            .height(50.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 14.dp),
     ) {
         Icon(
-            painterResource(id = R.drawable.ic_search_big),
+            painterResource(id = R.drawable.ic_sf_search),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             contentDescription = "Search",
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(20.dp),
         )
 
         TextField(

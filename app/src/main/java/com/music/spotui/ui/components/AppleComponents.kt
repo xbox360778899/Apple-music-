@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,8 +25,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -33,21 +37,52 @@ import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 import com.music.spotui.R
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.SFProDisplay
+import com.music.spotui.ui.theme.SFProText
 
-// Shared Apple Music-style building blocks. Visual only — every screen keeps
-// its existing data, navigation and click actions; these just render them
-// with the Apple Music look (big rounded artwork, bold titles, iOS grays).
+// Authentic iOS Apple Music UI building blocks (12dp corner radius, #FA2D48 red, SF Pro scale).
 
-/** Large Apple Music page title, e.g. "Listen Now", "Library", "Search". */
+/** Large Apple Music page title (34pt bold), e.g. "Listen Now", "New", "Radio", "Library", "Search". */
 @Composable
 fun AppleLargeTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         color = MaterialTheme.colorScheme.onBackground,
+        fontFamily = SFProDisplay,
         fontSize = 34.sp,
+        lineHeight = 40.sp,
         fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.8).sp,
         modifier = modifier.padding(horizontal = 20.dp, vertical = 10.dp),
     )
+}
+
+/** Clean SF Symbol person.circle profile button (replaces generic initial letter avatars). */
+@Composable
+fun AppleProfileIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = AppPalette,
+    size: Dp = 32.dp,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.ic_sf_person_circle),
+            contentDescription = "Profile",
+            tint = tint,
+            modifier = Modifier.size(size),
+        )
+    }
 }
 
 /** Apple Music section header with an optional red "See All" action. */
@@ -61,13 +96,15 @@ fun AppleSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 10.dp),
     ) {
         Text(
             text = title,
             color = MaterialTheme.colorScheme.onBackground,
+            fontFamily = SFProDisplay,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.5).sp,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -76,21 +113,22 @@ fun AppleSectionHeader(
             Text(
                 text = "See All",
                 color = AppPalette,
+                fontFamily = SFProText,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) { onSeeAllClick() }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
             )
         }
     }
 }
 
-/** Apple Music list row: rounded artwork, bold title, gray subtitle. */
+/** Apple Music list row: 12dp rounded artwork, SF Pro Text title & subtitle. */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun AppleListRow(
@@ -110,14 +148,14 @@ fun AppleListRow(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) { onClick() }
-            .padding(horizontal = 20.dp, vertical = 6.dp),
+            .padding(horizontal = 20.dp, vertical = 7.dp),
     ) {
         Box(
             modifier = Modifier
                 .size(56.dp)
                 .clip(
-                    if (circleArtwork) androidx.compose.foundation.shape.CircleShape
-                    else RoundedCornerShape(10.dp)
+                    if (circleArtwork) CircleShape
+                    else RoundedCornerShape(12.dp)
                 )
                 .background(placeholderColor),
         ) {
@@ -137,6 +175,7 @@ fun AppleListRow(
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.onBackground,
+                fontFamily = SFProText,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -146,7 +185,8 @@ fun AppleListRow(
                 Text(
                     text = subtitle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
+                    fontFamily = SFProText,
+                    fontSize = 14.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
@@ -156,7 +196,7 @@ fun AppleListRow(
     }
 }
 
-/** Apple Music artwork card used in carousels: big rounded cover + labels. */
+/** Apple Music artwork card used in carousels: 12dp rounded cover + SF Pro Text labels. */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun AppleArtworkCard(
@@ -165,7 +205,7 @@ fun AppleArtworkCard(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = 170.dp,
+    size: Dp = 172.dp,
     circleArtwork: Boolean = false,
 ) {
     Column(
@@ -186,8 +226,8 @@ fun AppleArtworkCard(
             modifier = Modifier
                 .size(size)
                 .clip(
-                    if (circleArtwork) androidx.compose.foundation.shape.CircleShape
-                    else RoundedCornerShape(14.dp)
+                    if (circleArtwork) CircleShape
+                    else RoundedCornerShape(12.dp)
                 )
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
@@ -195,29 +235,29 @@ fun AppleArtworkCard(
         Text(
             text = title,
             color = MaterialTheme.colorScheme.onBackground,
+            fontFamily = SFProText,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = if (circleArtwork) androidx.compose.ui.text.style.TextAlign.Center
-            else androidx.compose.ui.text.style.TextAlign.Start,
+            textAlign = if (circleArtwork) TextAlign.Center else TextAlign.Start,
         )
         if (subtitle.isNotBlank()) {
             Text(
                 text = subtitle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = SFProText,
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = if (circleArtwork) androidx.compose.ui.text.style.TextAlign.Center
-                else androidx.compose.ui.text.style.TextAlign.Start,
+                textAlign = if (circleArtwork) TextAlign.Center else TextAlign.Start,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
     }
 }
 
-/** Small icon tile (history, local files, etc.) in Apple style. */
+/** Small icon tile (history, local files, etc.) in Apple Music 12dp style. */
 @Composable
 fun AppleIconTile(
     painter: Painter,
@@ -225,7 +265,7 @@ fun AppleIconTile(
     modifier: Modifier = Modifier,
     containerColor: Color = AppPalette,
     iconTint: Color = Color.White,
-    size: androidx.compose.ui.unit.Dp = 56.dp,
+    size: Dp = 56.dp,
 ) {
     Box(
         contentAlignment = Alignment.Center,

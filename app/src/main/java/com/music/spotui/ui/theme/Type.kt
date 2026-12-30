@@ -2,42 +2,44 @@ package com.music.spotui.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.music.spotui.R
 
 /**
- * The genuine Spotify fonts, extracted from the official app.
- * SpotifyMixUI — body / UI text. SpotifyMixUITitle — headings (heavier display cut).
- * Medium/SemiBold don't exist as cuts, so they map to the nearest available weight.
+ * SF Pro Display / SF Pro Text typographic scale using the clean system sans-serif
+ * family (no bundled third-party/Spotify font files).
  */
-val SpotifyMix = FontFamily(
-    Font(R.font.spotify_mix_ui_regular, weight = FontWeight.Normal),
-    Font(R.font.spotify_mix_ui_regular, weight = FontWeight.Medium),
-    Font(R.font.spotify_mix_ui_bold, weight = FontWeight.SemiBold),
-    Font(R.font.spotify_mix_ui_bold, weight = FontWeight.Bold),
+val SFProDisplay = FontFamily.SansSerif
+val SFProText = FontFamily.SansSerif
+
+// Kept as alias so existing references remain valid.
+val Montserrat = SFProText
+
+private val textBase = TextStyle(
+    fontFamily = SFProText,
+    letterSpacing = (-0.2).sp,
 )
-
-val SpotifyMixTitle = FontFamily(
-    Font(R.font.spotify_mix_ui_title_bold, weight = FontWeight.Bold),
-    Font(R.font.spotify_mix_ui_title_extrabold, weight = FontWeight.Black),
+private val displayBase = TextStyle(
+    fontFamily = SFProDisplay,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = (-0.7).sp,
 )
-
-// Kept as an alias so existing references (Theme.kt etc.) don't break.
-val Montserrat = SpotifyMix
-
-private val base = TextStyle(fontFamily = SpotifyMix)
-private val title = TextStyle(fontFamily = SpotifyMixTitle, fontWeight = FontWeight.Bold)
 
 val Typography = Typography(
-    displayLarge = title, displayMedium = title, displaySmall = title,
-    headlineLarge = title, headlineMedium = title, headlineSmall = title,
-    titleLarge = base.copy(fontWeight = FontWeight.Bold),
-    titleMedium = base.copy(fontWeight = FontWeight.Bold),
-    titleSmall = base.copy(fontWeight = FontWeight.Bold),
-    bodyLarge = base.copy(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = base, bodySmall = base,
-    labelLarge = base, labelMedium = base, labelSmall = base,
+    displayLarge = displayBase.copy(fontSize = 34.sp, lineHeight = 41.sp),
+    displayMedium = displayBase.copy(fontSize = 28.sp, lineHeight = 34.sp),
+    displaySmall = displayBase.copy(fontSize = 24.sp, lineHeight = 30.sp),
+    headlineLarge = displayBase.copy(fontSize = 34.sp, lineHeight = 41.sp),
+    headlineMedium = displayBase.copy(fontSize = 24.sp, lineHeight = 30.sp),
+    headlineSmall = displayBase.copy(fontSize = 22.sp, lineHeight = 28.sp),
+    titleLarge = displayBase.copy(fontSize = 22.sp, lineHeight = 28.sp),
+    titleMedium = textBase.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+    titleSmall = textBase.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = textBase.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = textBase.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+    bodySmall = textBase.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
+    labelLarge = textBase.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    labelMedium = textBase.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+    labelSmall = textBase.copy(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium),
 )
