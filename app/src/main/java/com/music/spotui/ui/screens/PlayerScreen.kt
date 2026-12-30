@@ -224,14 +224,22 @@ fun PlayerScreen(navController: NavController) {
             artworkPagerState.scrollToPage(currentIndex)
         }
     }
-    // User settled the pager on a different page → play that track. Compare against the
-    // live current id (not currentIndex captured above) to avoid a replay feedback loop.
+    // User settled the pager on a different page → play that track.
+    // Guard against stale queues and the initial settledPage emission so opening
+    // PlayerScreen from the mini-player NEVER accidentally replays a previous track.
+    val pagerUserInitialized = remember(queueSongs) { mutableStateOf(false) }
     LaunchedEffect(artworkPagerState, queueSongs) {
         snapshotFlow { artworkPagerState.settledPage }
             .distinctUntilChanged()
             .collect { page ->
+                if (!pagerUserInitialized.value) {
+                    pagerUserInitialized.value = true
+                    return@collect
+                }
+                val liveId = playerViewModel.currentSongId.value
+                if (queueSongs.none { it.id == liveId }) return@collect
                 queueSongs.getOrNull(page)?.let { target ->
-                    if (target.id != playerViewModel.currentSongId.value) {
+                    if (target.id != liveId) {
                         playerViewModel.playSongAt(queueSongs, page, context)
                         isLiked.value = isSongLiked(context, target.id.toString())
                     }

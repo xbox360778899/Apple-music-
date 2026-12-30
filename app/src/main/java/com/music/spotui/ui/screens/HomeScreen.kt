@@ -132,7 +132,7 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel) {
     val carousels = if (gridSection != null) sections.drop(1) else sections
 
     LazyColumn(
-        contentPadding = PaddingValues(bottom = 130.dp),
+        contentPadding = PaddingValues(bottom = 176.dp),
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
@@ -141,14 +141,36 @@ fun HomeFeedContent(navController: NavController, feed: HomeFeedModel) {
             HomeHeaderRow(navController)
         }
         item {
-            AppleLocalHistoryStrip(navController)
-        }
-        gridSection?.let { section ->
-            item {
-                HomeShortcutGrid(navController, section.items.take(8))
+            AppleSectionHeader(title = "Top Picks for You")
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item {
+                    com.music.spotui.ui.components.AppleReplayHeroCard(
+                        onClick = { navController.navigate(Routes.Wrapped.route) },
+                    )
+                }
+                val heroItems = (gridSection?.items ?: carousels.firstOrNull()?.items.orEmpty()).take(8)
+                items(heroItems.size) { idx ->
+                    val item = heroItems[idx]
+                    AppleHeroCard(
+                        imageUrl = item.imageUrl,
+                        eyebrow = "LISTEN AGAIN",
+                        title = item.name,
+                        subtitle = when (item) {
+                            is HomeItem.Album -> item.subtitle
+                            is HomeItem.Playlist -> item.subtitle
+                            is HomeItem.Artist -> "Artist"
+                        },
+                        onClick = { onHomeItemClick(navController, item) },
+                    )
+                }
             }
         }
-        if (isWrappedSeason()) item { WrappedHomeSection(navController) }
+        item {
+            AppleLocalHistoryStrip(navController)
+        }
         items(carousels.size) { i ->
             HomeFeedSection(navController, carousels[i])
         }
@@ -198,7 +220,7 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
     val groupBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
 
     LazyColumn(
-        contentPadding = PaddingValues(bottom = 140.dp),
+        contentPadding = PaddingValues(bottom = 176.dp),
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
@@ -207,31 +229,34 @@ private fun LocalListenNowScreen(navController: NavController, accountName: Stri
             HomeHeaderRow(navController)
         }
 
-        // Top Picks — large full-bleed hero artwork cards (24-30pt titles, 12dp radius)
-        if (catalog.topSongs.isNotEmpty()) {
-            item {
-                AppleSectionHeader(
-                    title = "Top Picks",
-                    onSeeAllClick = { navController.navigate(Routes.Browse.route) },
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    val picks = catalog.topSongs.take(12)
-                    items(picks.size) { i ->
-                        val song = picks[i]
-                        AppleHeroCard(
-                            imageUrl = song.coverUri,
-                            eyebrow = "TOP PICK FOR YOU",
-                            title = song.title,
-                            subtitle = song.singer,
-                            onClick = {
-                                playerViewModel.updateQueue(catalog.topSongs)
-                                playerViewModel.playSongAt(catalog.topSongs, i, context)
-                            },
-                        )
-                    }
+        // Top Picks for You — Replay All Time hero card + full-bleed song picks
+        item {
+            AppleSectionHeader(
+                title = "Top Picks for You",
+                onSeeAllClick = { navController.navigate(Routes.Browse.route) },
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item {
+                    com.music.spotui.ui.components.AppleReplayHeroCard(
+                        onClick = { navController.navigate(Routes.Wrapped.route) },
+                    )
+                }
+                val picks = catalog.topSongs.take(10)
+                items(picks.size) { i ->
+                    val song = picks[i]
+                    AppleHeroCard(
+                        imageUrl = song.coverUri,
+                        eyebrow = "TOP PICK FOR YOU",
+                        title = song.title,
+                        subtitle = song.singer,
+                        onClick = {
+                            playerViewModel.updateQueue(catalog.topSongs)
+                            playerViewModel.playSongAt(catalog.topSongs, i, context)
+                        },
+                    )
                 }
             }
         }
@@ -444,8 +469,11 @@ private fun AppleLocalHistoryStrip(navController: NavController) {
                 imageUrl = entry.image,
                 title = entry.title,
                 subtitle = entry.singer,
-                size = 140.dp,
-                onClick = { playerViewModel.playSongAt(songsList, i, context) },
+                size = 144.dp,
+                onClick = {
+                    playerViewModel.updateQueue(songsList)
+                    playerViewModel.playSongAt(songsList, i, context)
+                },
             )
         }
     }
@@ -481,8 +509,8 @@ private fun AppleHeroCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(320.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .height(292.dp)
+                .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             GlideImage(
@@ -537,7 +565,7 @@ private fun AppleHeroCard(
     }
 }
 
-/** Authentic iOS Apple Music header: 34pt bold "Listen Now" title + clean person.circle profile icon. */
+/** Authentic iOS Apple Music header: 34pt bold "Home" title + clean profile icon. */
 @Composable
 private fun HomeHeaderRow(navController: NavController) {
     Row(
@@ -548,7 +576,7 @@ private fun HomeHeaderRow(navController: NavController) {
             .padding(start = 20.dp, top = 22.dp, end = 16.dp, bottom = 6.dp),
     ) {
         Text(
-            text = "Listen Now",
+            text = "Home",
             color = MaterialTheme.colorScheme.onBackground,
             fontSize = 34.sp,
             lineHeight = 40.sp,

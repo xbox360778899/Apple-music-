@@ -238,7 +238,11 @@ class PlayerViewModel @Inject constructor(private val currentSongState: CurrentS
     fun playSongAt(queueSongs: List<SongsModel>, index: Int, context: Context) {
         if (index !in queueSongs.indices) return
         val song = queueSongs[index]
-        if (song.id == currentSongId.value) return
+        val needsQueueSync = currentSongState.queue.value.none { it.id == song.id }
+        if (needsQueueSync || currentSongState.queue.value !== queueSongs) {
+            currentSongState.updateQueue(queueSongs)
+        }
+        if (song.id == currentSongId.value && !needsQueueSync) return
         maybeExtendRadio(queueSongs, index)
         updateSongState(song.coverUri, song.title, song.singer, true, song.id, index, song.album)
         SongPlayer.playSong(song.url, context)

@@ -340,7 +340,8 @@ object LiveCatalog {
 
     private fun upgradeArtwork(url: String): String {
         if (url.isBlank()) return ""
-        return url
+        val httpsUrl = if (url.startsWith("http://")) "https://" + url.removePrefix("http://") else url
+        return httpsUrl
             .replace(Regex("""\d+x\d+bb\.(jpg|png|webp)"""), "600x600bb.$1")
             .replace(Regex("""/\d+x\d+"""), "/600x600")
     }

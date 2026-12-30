@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -53,9 +54,12 @@ import com.music.spotui.R
 import com.music.spotui.data.api.LiveCatalog
 import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.ui.components.AppleArtworkCard
+import com.music.spotui.ui.components.AppleCityChartCard
 import com.music.spotui.ui.components.AppleDownloadButton
+import com.music.spotui.ui.components.AppleExploreListRow
 import com.music.spotui.ui.components.AppleProfileIconButton
 import com.music.spotui.ui.components.AppleSectionHeader
+import com.music.spotui.ui.components.AppleTop100MosaicCard
 import com.music.spotui.ui.components.SongOptionsSheet
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.albumRoute
@@ -66,10 +70,36 @@ import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.PlayerViewModel
 import kotlinx.coroutines.launch
 
+private val top100Regions = listOf(
+    Triple("Global", "Top global hits", listOf(Color(0xFFFA2D48), Color(0xFFFF6B81), Color(0xFFFFB8C6), Color(0xFFD7002A))),
+    Triple("India", "Top India hits", listOf(Color(0xFFFF9500), Color(0xFFFFCC00), Color(0xFF34C759), Color(0xFF5856D6))),
+    Triple("United States", "Top USA hits", listOf(Color(0xFF007AFF), Color(0xFF5AC8FA), Color(0xFFFF2D55), Color(0xFF1D3557))),
+    Triple("United Kingdom", "Top UK hits", listOf(Color(0xFF5856D6), Color(0xFFFF3B30), Color(0xFF007AFF), Color(0xFFFF9500))),
+)
+
+private val cityCharts = listOf(
+    Triple("Mumbai", "Mumbai hits", listOf(Color(0xFF1E88E5), Color(0xFFFFB74D))),
+    Triple("Delhi", "Delhi trending songs", listOf(Color(0xFFE53935), Color(0xFFFFD54F))),
+    Triple("Bengaluru", "Bengaluru hits", listOf(Color(0xFF43A047), Color(0xFF00ACC1))),
+    Triple("London", "London top hits", listOf(Color(0xFF5E35B1), Color(0xFFEC407A))),
+    Triple("New York", "New York hits", listOf(Color(0xFF00897B), Color(0xFF3949AB))),
+)
+
+private val moreToExploreItems = listOf(
+    "Concerts" to "Live concert hits",
+    "Browse by Genre" to "Top hits",
+    "Decades" to "Greatest hits",
+    "Moods and Activities" to "Chill vibes",
+    "Worldwide" to "Global hits",
+    "Charts" to "Top charts",
+    "Music Videos" to "Viral hits",
+    "Spatial Audio" to "Essential hits",
+)
+
 /**
- * Authentic Apple Music New tab with rotating live releases, personalized
- * recommendations based on listening history, and on-demand refresh.
- * Works immediately before login; playback routes via innertube/YouTube + FLAC.
+ * Authentic Apple Music New tab matching the user's real Apple Music screenshots:
+ * New Releases, Daily Top 100 colorful mosaic cards, City Charts (Top 25),
+ * Picked For You, Top Songs with AppleDownloadButton, and More to Explore list.
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
@@ -111,7 +141,7 @@ fun BrowseScreen(navController: NavController) {
 
     Surface(color = bg, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            contentPadding = PaddingValues(bottom = 160.dp),
+            contentPadding = PaddingValues(bottom = 176.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .background(bg)
@@ -168,7 +198,7 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
-            // New Releases Carousel (rotates live genres & regions)
+            // New Releases Carousel
             if (catalog.topAlbums.isNotEmpty()) {
                 item {
                     AppleSectionHeader(title = "New Releases")
@@ -190,10 +220,56 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
+            // Daily Top 100 — authentic Apple Music mosaic cards
+            item {
+                AppleSectionHeader(
+                    title = "Daily Top 100",
+                    onSeeAllClick = { navController.navigate(categoryRoute("Top global hits", "Daily Top 100")) },
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(top100Regions.size) { i ->
+                        val (region, query, colors) = top100Regions[i]
+                        AppleTop100MosaicCard(
+                            region = region,
+                            palette = colors,
+                            size = 160.dp,
+                            onClick = { navController.navigate(categoryRoute(query, "Top 100: $region")) },
+                        )
+                    }
+                }
+            }
+
+            // City Charts — authentic Top 25 city cards
+            item {
+                AppleSectionHeader(
+                    title = "City Charts",
+                    onSeeAllClick = { navController.navigate(categoryRoute("Top hits", "City Charts")) },
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(cityCharts.size) { i ->
+                        val (city, query, colors) = cityCharts[i]
+                        val cover = catalog.topAlbums.getOrNull(i)?.coverUri.orEmpty()
+                        AppleCityChartCard(
+                            city = city,
+                            gradientColors = colors,
+                            imageUrl = cover,
+                            size = 160.dp,
+                            onClick = { navController.navigate(categoryRoute(query, "Top 25: $city")) },
+                        )
+                    }
+                }
+            }
+
             // Personalized Recommendations (from listening history + fresh genres)
             if (catalog.recommendations.isNotEmpty()) {
                 item {
-                    AppleSectionHeader(title = "Picked For You")
+                    AppleSectionHeader(title = "Everyone's Listening To…")
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -205,7 +281,10 @@ fun BrowseScreen(navController: NavController) {
                                 title = rec.title,
                                 subtitle = rec.singer,
                                 size = 152.dp,
-                                onClick = { playerViewModel.playSongAt(catalog.recommendations, i, context) },
+                                onClick = {
+                                    playerViewModel.updateQueue(catalog.recommendations)
+                                    playerViewModel.playSongAt(catalog.recommendations, i, context)
+                                },
                             )
                         }
                     }
@@ -217,7 +296,7 @@ fun BrowseScreen(navController: NavController) {
                 item {
                     AppleSectionHeader(title = "Top Songs")
                 }
-                val topSongs = catalog.topSongs.take(15)
+                val topSongs = catalog.topSongs.take(12)
                 items(topSongs.size) { i ->
                     val song = topSongs[i]
                     val isCurrent = song.id == playerViewModel.currentSongId.value
@@ -225,7 +304,10 @@ fun BrowseScreen(navController: NavController) {
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { playerViewModel.playSongAt(catalog.topSongs, i, context) }
+                            .clickable {
+                                playerViewModel.updateQueue(catalog.topSongs)
+                                playerViewModel.playSongAt(catalog.topSongs, i, context)
+                            }
                             .padding(start = 20.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
                     ) {
                         GlideImage(
@@ -236,7 +318,7 @@ fun BrowseScreen(navController: NavController) {
                             failure = placeholder(R.drawable.placeholder),
                             modifier = Modifier
                                 .size(52.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                         )
                         Spacer(Modifier.width(12.dp))
@@ -288,10 +370,19 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
+            // More to Explore — authentic Apple Music list rows
             item {
                 Spacer(Modifier.height(10.dp))
-                BrowseAllSection { genre, title ->
-                    navController.navigate(categoryRoute(genre, title))
+                AppleSectionHeader(title = "More to Explore")
+                moreToExploreItems.forEachIndexed { idx, (title, query) ->
+                    AppleExploreListRow(
+                        title = title,
+                        showDivider = idx < moreToExploreItems.lastIndex,
+                        onClick = {
+                            if (title == "Browse by Genre") navController.navigate(Routes.Search.route)
+                            else navController.navigate(categoryRoute(query, title))
+                        },
+                    )
                 }
             }
         }
