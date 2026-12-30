@@ -63,6 +63,7 @@ import com.music.spotui.ui.components.SongOptionsSheet
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.categoryRoute
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.AppleMusicRed
 import com.music.spotui.ui.theme.LocalAppleDark
 import com.music.spotui.ui.theme.SFProDisplay
 import com.music.spotui.ui.theme.SFProText
