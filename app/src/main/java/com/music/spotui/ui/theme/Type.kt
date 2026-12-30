@@ -13,7 +13,11 @@ import androidx.compose.ui.unit.sp
 val SFProDisplay = FontFamily.SansSerif
 val SFProText = FontFamily.SansSerif
 
-// Kept as alias so existing references remain valid.
+// Compatibility aliases: existing screens (including Wrapped) still refer to
+// the old names. Keep them mapped to the Apple/SF Pro families so the UI
+// redesign does not break compilation or change any behavior.
+val SpotifyMix = SFProText
+val SpotifyMixTitle = SFProDisplay
 val Montserrat = SFProText
 
 private val textBase = TextStyle(
