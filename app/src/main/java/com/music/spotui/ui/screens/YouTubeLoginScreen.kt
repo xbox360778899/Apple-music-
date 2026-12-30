@@ -20,7 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,7 +92,15 @@ fun YouTubeLoginScreen(navController: NavController, next: String = "") {
             delay(350)
             when (next) {
                 "home" -> {
-                    finishOnboarding(navController, Routes.MusicSource.route)
+                    com.music.spotui.data.preferences.AppleAccountStore.signIn(
+                        context = context,
+                        name = "YouTube Music Listener",
+                        email = "Connected via YouTube Music",
+                        authProvider = "youtube_music",
+                    )
+                    navController.navigate(Routes.Home.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
                 else -> navController.popBackStack()
             }
@@ -142,6 +156,24 @@ fun YouTubeLoginScreen(navController: NavController, next: String = "") {
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
+                    )
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { navController.popBackStack() },
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = com.music.spotui.ui.theme.AppleMusicRed,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }

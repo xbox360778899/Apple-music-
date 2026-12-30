@@ -28,9 +28,11 @@ data class AppleAccount(
 
     val providerLabel: String
         get() = when (authProvider) {
+            "youtube_music" -> "YouTube Music Account"
             "google" -> "Google Account"
-            "music_account" -> "Connected Music Account"
-            else -> "Apple ID · Local Profile"
+            "music_account" -> "Spotify Account"
+            "guest" -> "Guest Session"
+            else -> "Local Profile"
         }
 }
 

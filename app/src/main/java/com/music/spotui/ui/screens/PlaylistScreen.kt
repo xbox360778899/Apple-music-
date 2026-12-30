@@ -142,9 +142,6 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
         }
 
         var askDownloadAll by remember { mutableStateOf(false) }
-        val playlistDownloaded = remember(songs) {
-            songs.isNotEmpty() && com.music.spotui.di.Downloads.allDownloaded(songs, context)
-        }
         if (askDownloadAll) {
             com.music.spotui.ui.components.ConfirmDownloadAllDialog(
                 songs.size,
@@ -188,31 +185,13 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                     },
                     actions = {
                         if (songs.isNotEmpty()) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .padding(end = 12.dp)
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(pillBg.copy(alpha = 0.85f))
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                    ) {
-                                        if (!playlistDownloaded) askDownloadAll = true
-                                    },
-                            ) {
-                                Icon(
-                                    imageVector = if (playlistDownloaded) {
-                                        Icons.Default.CheckCircle
-                                    } else {
-                                        ImageVector.vectorResource(R.drawable.ic_download)
-                                    },
-                                    contentDescription = "Download playlist",
-                                    tint = AppleMusicRed,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
+                            com.music.spotui.ui.components.AppleBatchDownloadButton(
+                                songs = songs,
+                                context = context,
+                                onRequestDownloadAll = { askDownloadAll = true },
+                                containerColor = pillBg.copy(alpha = 0.85f),
+                                modifier = Modifier.padding(end = 12.dp),
+                            )
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -541,6 +520,11 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
+                                com.music.spotui.ui.components.AppleDownloadButton(
+                                    song = song,
+                                    context = context,
+                                    size = 24.dp,
+                                )
                                 IconButton(onClick = { menuSong = song }) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_dots),

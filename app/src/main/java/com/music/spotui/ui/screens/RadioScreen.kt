@@ -18,7 +18,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,11 +56,13 @@ import com.music.spotui.ui.components.AppleArtworkCard
 import com.music.spotui.ui.components.AppleProfileIconButton
 import com.music.spotui.ui.components.AppleSectionHeader
 import com.music.spotui.ui.navigation.Routes
+import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.navigation.categoryRoute
 import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.theme.SFProDisplay
 import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.PlayerViewModel
+import kotlinx.coroutines.launch
 
 private data class RadioStation(
     val eyebrow: String,
@@ -84,6 +91,14 @@ private val featuredStations = listOf(
         gradientEnd = Color(0xFF1E1B4B),
     ),
     RadioStation(
+        eyebrow = "LIVE · CLUB",
+        title = "Music Club",
+        subtitle = "Electronic energy and nonstop dance mixes.",
+        query = "Electronic dance hits",
+        gradientStart = Color(0xFF7C3AED),
+        gradientEnd = Color(0xFF311B92),
+    ),
+    RadioStation(
         eyebrow = "LIVE · COUNTRY",
         title = "Music Country",
         subtitle = "Where country music lives.",
@@ -93,17 +108,33 @@ private val featuredStations = listOf(
     ),
 )
 
-/** Authentic iOS Apple Music Radio tab powered by live chart songs & stations (plays via InnerTube/YouTube). */
+/**
+ * Authentic iOS Apple Music Radio tab with its own live rotating genre &
+ * personalized artist station feed (distinct from Browse/New).
+ */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun RadioScreen(navController: NavController) {
     val context = LocalContext.current
     val playerViewModel: PlayerViewModel = hiltViewModel()
-    var catalog by remember {
-        mutableStateOf(LiveCatalog.peekCached(context) ?: LiveCatalog.CatalogSnapshot())
+    val scope = rememberCoroutineScope()
+    var radioFeed by remember {
+        mutableStateOf(LiveCatalog.peekRadioCached() ?: LiveCatalog.RadioFeedSnapshot())
     }
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    val refreshRadio: (Boolean) -> Unit = { force ->
+        if (!isRefreshing) {
+            scope.launch {
+                isRefreshing = true
+                radioFeed = LiveCatalog.loadRadioFeed(context, forceRefresh = force)
+                isRefreshing = false
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
-        catalog = LiveCatalog.loadCharts(context)
+        refreshRadio(false)
     }
 
     val bg = MaterialTheme.colorScheme.background
@@ -111,7 +142,7 @@ fun RadioScreen(navController: NavController) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
 
     LazyColumn(
-        contentPadding = PaddingValues(bottom = 152.dp),
+        contentPadding = PaddingValues(bottom = 160.dp),
         modifier = Modifier
             .fillMaxSize()
             .background(bg)
@@ -133,7 +164,35 @@ fun RadioScreen(navController: NavController) {
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.8).sp,
                 )
-                AppleProfileIconButton(onClick = { navController.navigate(Routes.Profile.route) })
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { refreshRadio(true) },
+                    ) {
+                        if (isRefreshing) {
+                            CircularProgressIndicator(
+                                color = AppPalette,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Refresh radio stations",
+                                tint = AppPalette,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    AppleProfileIconButton(onClick = { navController.navigate(Routes.Profile.route) })
+                }
             }
         }
 
@@ -158,12 +217,14 @@ fun RadioScreen(navController: NavController) {
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                             ) {
-                                if (catalog.topSongs.isNotEmpty()) {
-                                    val startIdx = (i * 4) % catalog.topSongs.size
-                                    playerViewModel.updateQueue(catalog.topSongs)
-                                    playerViewModel.playSongAt(catalog.topSongs, startIdx, context)
-                                } else {
-                                    navController.navigate(categoryRoute(station.query, station.title))
+                                scope.launch {
+                                    val liveTracks = LiveCatalog.searchTracks(station.query, limit = 15)
+                                    if (liveTracks.isNotEmpty()) {
+                                        playerViewModel.updateQueue(liveTracks)
+                                        playerViewModel.playSongAt(liveTracks, 0, context)
+                                    } else {
+                                        navController.navigate(categoryRoute(station.query, station.title))
+                                    }
                                 }
                             }
                             .padding(20.dp),
@@ -210,27 +271,26 @@ fun RadioScreen(navController: NavController) {
             }
         }
 
-        if (catalog.topSongs.isNotEmpty()) {
+        if (radioFeed.stations.isNotEmpty()) {
             item {
                 AppleSectionHeader(
                     title = "Stations For You",
-                    onSeeAllClick = { navController.navigate(Routes.Browse.route) },
+                    onSeeAllClick = { refreshRadio(true) },
                 )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    val items = catalog.topSongs.take(12)
-                    items(items.size) { i ->
-                        val song = items[i]
+                    items(radioFeed.stations.size) { i ->
+                        val song = radioFeed.stations[i]
                         AppleArtworkCard(
                             imageUrl = song.coverUri,
                             title = "${song.singer} Radio",
                             subtitle = "Featuring ${song.title}",
                             size = 166.dp,
                             onClick = {
-                                playerViewModel.updateQueue(catalog.topSongs)
-                                playerViewModel.playSongAt(catalog.topSongs, i, context)
+                                playerViewModel.updateQueue(radioFeed.stations)
+                                playerViewModel.playSongAt(radioFeed.stations, i, context)
                             },
                         )
                     }
@@ -238,11 +298,11 @@ fun RadioScreen(navController: NavController) {
             }
         }
 
-        if (catalog.topAlbums.isNotEmpty()) {
+        if (radioFeed.genreMixes.isNotEmpty()) {
             item {
                 AppleSectionHeader(title = "Featured Episodes & Mixes")
             }
-            val pairs = catalog.topAlbums.take(8).chunked(2)
+            val pairs = radioFeed.genreMixes.chunked(2)
             items(pairs.size) { r ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -258,7 +318,7 @@ fun RadioScreen(navController: NavController) {
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                 ) {
-                                    navController.navigate(categoryRoute(alb.artists.ifBlank { alb.name }, alb.name))
+                                    navController.navigate(albumRoute(alb.name, alb.artists))
                                 },
                         ) {
                             GlideImage(
@@ -296,7 +356,7 @@ fun RadioScreen(navController: NavController) {
                     if (pairs[r].size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-        } else {
+        } else if (!isRefreshing) {
             item {
                 Box(
                     contentAlignment = Alignment.Center,

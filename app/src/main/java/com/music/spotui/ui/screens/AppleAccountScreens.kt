@@ -110,11 +110,9 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Original Apple Music-styled Welcome & Sign-In screen shown on first launch
- * and when logged out. Provides three clean sign-in options:
- *   1) Continue with Google (Android system Google account picker + email fallback)
- *   2) Continue with Email / Phone (Apple ID-style local account)
- *   3) Sign in with Music Account (Connect) — opens Apple Music-wrapped OAuth WebView sheet
+ * Clean Apple Music-styled Welcome screen shown on first launch and when logged out.
+ * Offers ONLY the real working logins (Spotify OAuth and YouTube Music WebView) plus
+ * a Continue option so users can start listening immediately without fake signup forms.
  * Audio playback and downloads always remain on YouTube/InnerTube + FLAC fallback.
  */
 @Composable
@@ -122,146 +120,12 @@ fun AppleLoginScreen(navController: NavController) {
     val context = LocalContext.current
     val existing = remember { AppleAccountStore.getAccount(context) }
 
-    var showEmailForm by remember { mutableStateOf(false) }
-    var showGoogleEmailDialog by remember { mutableStateOf(false) }
-    var googleEmailInput by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf(existing.name) }
-    var contact by remember { mutableStateOf(existing.email) }
-    var selectedColor by remember { mutableLongStateOf(existing.avatarColorHex) }
-    var formError by remember { mutableStateOf("") }
-
     val isDark = LocalAppleDark.current
     val bg = if (isDark) Color(0xFF000000) else Color(0xFFFFFFFF)
     val groupBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
     val onBg = MaterialTheme.colorScheme.onBackground
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
-
-    val completeAndEnterHome: (String, String, String, Long) -> Unit = { displayName, userContact, provider, colorHex ->
-        AppleAccountStore.signIn(
-            context = context,
-            name = displayName,
-            email = userContact,
-            plan = existing.plan.ifBlank { AppleAccountStore.plans.first() },
-            avatarColorHex = colorHex,
-            authProvider = provider,
-        )
-        navController.navigate(Routes.Home.route) {
-            popUpTo(0) { inclusive = true }
-        }
-    }
-
-    // Native Android Google account chooser — lists all Google IDs on the device
-    // and then opens direct Google OAuth inside the Apple Music Account sheet so
-    // the catalog/Spotify session actually connects.
-    val googlePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val email = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)?.trim().orEmpty()
-            if (email.isNotBlank()) {
-                val derivedName = email.substringBefore('@')
-                    .replace(Regex("[._-]+"), " ")
-                    .split(" ")
-                    .filter { it.isNotBlank() }
-                    .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
-                    .ifBlank { "Apple Music Listener" }
-                AppleAccountStore.signIn(
-                    context = context,
-                    name = derivedName,
-                    email = email,
-                    plan = existing.plan.ifBlank { AppleAccountStore.plans.first() },
-                    avatarColorHex = selectedColor,
-                    authProvider = "google",
-                )
-                navController.navigate(loginRoute(email = email, autoGoogle = true))
-            } else {
-                showGoogleEmailDialog = true
-            }
-        }
-    }
-
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = onBg,
-        unfocusedTextColor = onBg,
-        cursorColor = AppPalette,
-        focusedBorderColor = AppPalette,
-        unfocusedBorderColor = Color.Transparent,
-        focusedLabelColor = AppPalette,
-        unfocusedLabelColor = secondary,
-        focusedContainerColor = groupBg,
-        unfocusedContainerColor = groupBg,
-    )
-
-    if (showGoogleEmailDialog) {
-        AlertDialog(
-            onDismissRequest = { showGoogleEmailDialog = false },
-            containerColor = if (isDark) Color(0xFF1C1C1E) else Color.White,
-            title = {
-                Text(
-                    "Continue with Google",
-                    color = onBg,
-                    fontFamily = SFProDisplay,
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        "Enter your Google email address to set up your Apple Music profile.",
-                        color = secondary,
-                        fontFamily = SFProText,
-                        fontSize = 14.sp,
-                    )
-                    OutlinedTextField(
-                        value = googleEmailInput,
-                        onValueChange = { googleEmailInput = it },
-                        singleLine = true,
-                        label = { Text("Google Email") },
-                        placeholder = { Text("you@gmail.com", color = secondary.copy(alpha = 0.6f)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val trimmed = googleEmailInput.trim()
-                        if (trimmed.contains("@")) {
-                            val derivedName = trimmed.substringBefore('@')
-                                .replace(Regex("[._-]+"), " ")
-                                .split(" ")
-                                .filter { it.isNotBlank() }
-                                .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
-                                .ifBlank { "Apple Music Listener" }
-                            showGoogleEmailDialog = false
-                            AppleAccountStore.signIn(
-                                context = context,
-                                name = derivedName,
-                                email = trimmed,
-                                plan = existing.plan.ifBlank { AppleAccountStore.plans.first() },
-                                avatarColorHex = selectedColor,
-                                authProvider = "google",
-                            )
-                            navController.navigate(loginRoute(email = trimmed, autoGoogle = true))
-                        } else {
-                            Toast.makeText(context, "Enter a valid Google email", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                ) {
-                    Text("Continue", color = AppPalette, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showGoogleEmailDialog = false }) {
-                    Text("Cancel", color = secondary)
-                }
-            },
-        )
-    }
 
     Column(
         modifier = Modifier
@@ -273,18 +137,18 @@ fun AppleLoginScreen(navController: NavController) {
             .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(34.dp))
 
         Image(
             painter = painterResource(id = R.drawable.logo),
             contentDescription = "Apple Music",
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(84.dp)
-                .clip(RoundedCornerShape(18.dp)),
+                .size(88.dp)
+                .clip(RoundedCornerShape(20.dp)),
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(20.dp))
 
         Text(
             text = "Apple Music",
@@ -297,7 +161,7 @@ fun AppleLoginScreen(navController: NavController) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Discover over 100 million songs with lossless audio, curated playlists, and synced lyrics.",
+            text = "Sign in with your YouTube Music or Spotify account, or jump right in to start listening.",
             color = secondary,
             fontFamily = SFProText,
             fontSize = 15.sp,
@@ -306,288 +170,63 @@ fun AppleLoginScreen(navController: NavController) {
             modifier = Modifier.padding(horizontal = 8.dp),
         )
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
 
-        if (!showEmailForm) {
-            // Option A: Continue with Google
-            Button(
-                onClick = {
-                    val launched = runCatching {
-                        val intent = AccountManager.newChooseAccountIntent(
-                            null,
-                            null,
-                            arrayOf("com.google"),
-                            null,
-                            null,
-                            null,
-                            null,
-                        )
-                        googlePickerLauncher.launch(intent)
-                    }.isSuccess
-                    if (!launched) showGoogleEmailDialog = true
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = onBg,
-                    contentColor = bg,
-                ),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .background(bg),
-                ) {
-                    Text(
-                        text = "G",
-                        color = onBg,
-                        fontFamily = SFProDisplay,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = "Continue with Google",
-                    fontFamily = SFProText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+        // Real Login #1: YouTube Music (Google WebView)
+        Button(
+            onClick = { navController.navigate("${Routes.YouTubeLogin.route}?next=home") },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = AppPalette,
+                contentColor = Color.White,
+            ),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.PlayArrow,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "Sign in with YouTube Music",
+                fontFamily = SFProText,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // Real Login #2: Spotify OAuth WebView
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(groupBg)
+                .border(
+                    width = 1.dp,
+                    color = dividerColor,
+                    shape = RoundedCornerShape(12.dp),
                 )
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Option B: Continue with Email / Phone (Apple ID-style local account)
-            Button(
-                onClick = { showEmailForm = true },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppPalette,
-                    contentColor = Color.White,
-                ),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-            ) {
+                .clickable { navController.navigate(loginRoute(autoGoogle = false)) },
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Default.Person,
+                    imageVector = Icons.Default.Favorite,
                     contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(19.dp),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = "Continue with Email / Phone",
-                    fontFamily = SFProText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Option C: Sign in with Music Account (Connect) — Apple Music-wrapped OAuth WebView sheet
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(groupBg)
-                    .border(
-                        width = 1.dp,
-                        color = AppPalette.copy(alpha = 0.35f),
-                        shape = RoundedCornerShape(12.dp),
-                    )
-                    .clickable { navController.navigate(Routes.Login.route) },
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Favorite,
-                        contentDescription = null,
-                        tint = AppPalette,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "Sign in with Music Account (Connect)",
-                        color = onBg,
-                        fontFamily = SFProText,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(26.dp))
-
-            // Subtle Apple Music feature summary
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(groupBg)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                WelcomeFeatureRow(
-                    title = "Lossless & Instant Streaming",
-                    subtitle = "High-quality audio & offline FLAC downloads ready right away",
-                    onBg = onBg,
-                    secondary = secondary,
-                )
-                HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
-                WelcomeFeatureRow(
-                    title = "Rich Catalog & Curated Mixes",
-                    subtitle = "Connect a Music Account for personalized search, picks, and playlists",
-                    onBg = onBg,
-                    secondary = secondary,
-                )
-                HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
-                WelcomeFeatureRow(
-                    title = "Sync Your Library",
-                    subtitle = "Liked songs, custom playlists, and listening history stay with you",
-                    onBg = onBg,
-                    secondary = secondary,
-                )
-            }
-        } else {
-            // Apple ID-style Email / Phone Sign-In Form
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
                     tint = AppPalette,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clickable { showEmailForm = false },
+                    modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "Create or Sign In",
+                    text = "Sign in with Spotify",
                     color = onBg,
-                    fontFamily = SFProDisplay,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-
-            Spacer(Modifier.height(18.dp))
-
-            val previewInitial = name.trim().firstOrNull()?.uppercase()
-                ?: contact.trim().firstOrNull()?.uppercase()
-                ?: "A"
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(Color(selectedColor)),
-            ) {
-                Text(
-                    text = previewInitial,
-                    color = Color.White,
-                    fontFamily = SFProDisplay,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AppleAccountStore.avatarColors.forEach { colorHex ->
-                    val chosen = colorHex == selectedColor
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(Color(colorHex))
-                            .border(
-                                width = if (chosen) 2.5.dp else 0.dp,
-                                color = if (chosen) onBg else Color.Transparent,
-                                shape = CircleShape,
-                            )
-                            .clickable { selectedColor = colorHex },
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    formError = ""
-                },
-                label = { Text("Full Name") },
-                placeholder = { Text("e.g. Alex", color = secondary.copy(alpha = 0.6f)) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = contact,
-                onValueChange = {
-                    contact = it
-                    formError = ""
-                },
-                label = { Text("Email or Phone Number") },
-                placeholder = { Text("name@icloud.com or +1 ...", color = secondary.copy(alpha = 0.6f)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                shape = RoundedCornerShape(12.dp),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            if (formError.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = formError,
-                    color = AppPalette,
-                    fontFamily = SFProText,
-                    fontSize = 13.sp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            Button(
-                onClick = {
-                    if (contact.trim().isBlank()) {
-                        formError = "Please enter an email address or phone number."
-                    } else {
-                        val resolvedName = name.trim().ifBlank {
-                            if (contact.contains("@")) contact.substringBefore("@") else "Apple Music Listener"
-                        }
-                        completeAndEnterHome(resolvedName, contact.trim(), "apple_local", selectedColor)
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppPalette,
-                    contentColor = Color.White,
-                ),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-            ) {
-                Text(
-                    text = "Continue to Apple Music",
                     fontFamily = SFProText,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -595,10 +234,70 @@ fun AppleLoginScreen(navController: NavController) {
             }
         }
 
+        Spacer(Modifier.height(16.dp))
+
+        // Skip straight to Home (works immediately with YouTube/InnerTube + live iTunes catalog)
+        TextButton(
+            onClick = {
+                AppleAccountStore.signIn(
+                    context = context,
+                    name = existing.name.ifBlank { "Music Listener" },
+                    email = existing.email.ifBlank { "Guest Session" },
+                    plan = existing.plan.ifBlank { AppleAccountStore.plans.first() },
+                    avatarColorHex = existing.avatarColorHex,
+                    authProvider = "guest",
+                )
+                navController.navigate(Routes.Home.route) {
+                    popUpTo(0) { inclusive = true }
+                }
+            },
+        ) {
+            Text(
+                text = "Continue without signing in",
+                color = AppPalette,
+                fontFamily = SFProText,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+
+        Spacer(Modifier.height(26.dp))
+
+        // Subtle Apple Music feature summary
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(groupBg)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            WelcomeFeatureRow(
+                title = "Lossless & Instant Streaming",
+                subtitle = "High-quality audio & offline FLAC downloads ready right away",
+                onBg = onBg,
+                secondary = secondary,
+            )
+            HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
+            WelcomeFeatureRow(
+                title = "YouTube Music & Spotify Sync",
+                subtitle = "Connect real accounts anytime for playlists, likes, and recommendations",
+                onBg = onBg,
+                secondary = secondary,
+            )
+            HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
+            WelcomeFeatureRow(
+                title = "Fresh Charts & Radio",
+                subtitle = "Dynamic new releases, radio stations, and personalized picks",
+                onBg = onBg,
+                secondary = secondary,
+            )
+        }
+
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "By continuing, you agree to Apple Music's terms. Your listening history and playlists are stored securely on this device.",
+            text = "Both accounts are optional and only authenticate directly with YouTube Music or Spotify.",
             color = secondary.copy(alpha = 0.75f),
             fontFamily = SFProText,
             fontSize = 11.sp,

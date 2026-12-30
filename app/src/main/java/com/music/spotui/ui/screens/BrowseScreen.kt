@@ -2,7 +2,6 @@ package com.music.spotui.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,11 +33,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +53,7 @@ import com.music.spotui.R
 import com.music.spotui.data.api.LiveCatalog
 import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.ui.components.AppleArtworkCard
+import com.music.spotui.ui.components.AppleDownloadButton
 import com.music.spotui.ui.components.AppleProfileIconButton
 import com.music.spotui.ui.components.AppleSectionHeader
 import com.music.spotui.ui.components.SongOptionsSheet
@@ -62,10 +64,11 @@ import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.theme.SFProDisplay
 import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.PlayerViewModel
+import kotlinx.coroutines.launch
 
 /**
- * Authentic Apple Music Browse tab powered by real 600x600 artwork from
- * Apple's public iTunes RSS charts API + curated genre categories.
+ * Authentic Apple Music New tab with rotating live releases, personalized
+ * recommendations based on listening history, and on-demand refresh.
  * Works immediately before login; playback routes via innertube/YouTube + FLAC.
  */
 @OptIn(ExperimentalGlideComposeApi::class)
@@ -73,11 +76,23 @@ import com.music.spotui.ui.viewmodel.PlayerViewModel
 fun BrowseScreen(navController: NavController) {
     val context = LocalContext.current
     val playerViewModel: PlayerViewModel = hiltViewModel()
+    val scope = rememberCoroutineScope()
     var catalog by remember { mutableStateOf(LiveCatalog.peekCached(context) ?: LiveCatalog.CatalogSnapshot()) }
+    var isRefreshing by remember { mutableStateOf(false) }
     var menuSong by remember { mutableStateOf<SongsModel?>(null) }
 
+    val refreshFeed: (Boolean) -> Unit = { force ->
+        if (!isRefreshing) {
+            scope.launch {
+                isRefreshing = true
+                catalog = LiveCatalog.loadCharts(context, forceRefresh = force)
+                isRefreshing = false
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
-        catalog = LiveCatalog.loadCharts(context)
+        refreshFeed(false)
     }
 
     menuSong?.let { sel ->
@@ -96,7 +111,7 @@ fun BrowseScreen(navController: NavController) {
 
     Surface(color = bg, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            contentPadding = PaddingValues(bottom = 140.dp),
+            contentPadding = PaddingValues(bottom = 160.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .background(bg)
@@ -119,13 +134,41 @@ fun BrowseScreen(navController: NavController) {
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.8).sp,
                     )
-                    AppleProfileIconButton(
-                        onClick = { navController.navigate(Routes.Profile.route) },
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { refreshFeed(true) },
+                        ) {
+                            if (isRefreshing) {
+                                CircularProgressIndicator(
+                                    color = AppPalette,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = "Refresh new music",
+                                    tint = AppPalette,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        AppleProfileIconButton(
+                            onClick = { navController.navigate(Routes.Profile.route) },
+                        )
+                    }
                 }
             }
 
-            // New Releases Carousel (real 600x600 album art)
+            // New Releases Carousel (rotates live genres & regions)
             if (catalog.topAlbums.isNotEmpty()) {
                 item {
                     AppleSectionHeader(title = "New Releases")
@@ -147,20 +190,43 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
-            // Top Songs Chart (tapping streams instantly via innertube/YouTube)
+            // Personalized Recommendations (from listening history + fresh genres)
+            if (catalog.recommendations.isNotEmpty()) {
+                item {
+                    AppleSectionHeader(title = "Picked For You")
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        items(catalog.recommendations.size) { i ->
+                            val rec = catalog.recommendations[i]
+                            AppleArtworkCard(
+                                imageUrl = rec.coverUri,
+                                title = rec.title,
+                                subtitle = rec.singer,
+                                size = 152.dp,
+                                onClick = { playerViewModel.playSongAt(catalog.recommendations, i, context) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Top Songs Chart (with inline Apple Music download progress)
             if (catalog.topSongs.isNotEmpty()) {
                 item {
                     AppleSectionHeader(title = "Top Songs")
                 }
-                val topTen = catalog.topSongs.take(12)
-                items(topTen.size) { i ->
-                    val song = topTen[i]
+                val topSongs = catalog.topSongs.take(15)
+                items(topSongs.size) { i ->
+                    val song = topSongs[i]
+                    val isCurrent = song.id == playerViewModel.currentSongId.value
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { playerViewModel.playSongAt(catalog.topSongs, i, context) }
-                            .padding(horizontal = 20.dp, vertical = 7.dp),
+                            .padding(start = 20.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
                     ) {
                         GlideImage(
                             model = song.coverUri,
@@ -185,7 +251,7 @@ fun BrowseScreen(navController: NavController) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = song.title,
-                                color = onBg,
+                                color = if (isCurrent) AppPalette else onBg,
                                 fontFamily = SFProText,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -201,6 +267,8 @@ fun BrowseScreen(navController: NavController) {
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        AppleDownloadButton(song = song, context = context, size = 24.dp)
+                        Spacer(Modifier.width(2.dp))
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = "Options",
@@ -210,7 +278,7 @@ fun BrowseScreen(navController: NavController) {
                                 .clickable { menuSong = song },
                         )
                     }
-                    if (i < topTen.lastIndex) {
+                    if (i < topSongs.lastIndex) {
                         HorizontalDivider(
                             color = dividerColor.copy(alpha = 0.5f),
                             thickness = 0.5.dp,

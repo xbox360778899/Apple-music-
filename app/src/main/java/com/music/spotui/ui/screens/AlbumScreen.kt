@@ -1,8 +1,7 @@
 package com.music.spotui.ui.screens
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,25 +10,30 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,16 +47,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -65,69 +69,69 @@ import com.music.spotui.data.api.Response
 import com.music.spotui.data.entity.AlbumsModel
 import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.data.preferences.addLikedAlbumId
-import com.music.spotui.data.preferences.addLikedSongId
 import com.music.spotui.data.preferences.isAlbumLiked
-import com.music.spotui.data.preferences.isSongLiked
 import com.music.spotui.data.preferences.removeLikedAlbumId
-import com.music.spotui.data.preferences.removeLikedSongId
 import com.music.spotui.di.Palette
 import com.music.spotui.di.SongPlayer
+import com.music.spotui.ui.components.AppleBatchDownloadButton
+import com.music.spotui.ui.components.AppleDownloadButton
 import com.music.spotui.ui.components.LikedSongsScreen
 import com.music.spotui.ui.components.Loader
-import com.music.spotui.ui.components.Snackbar
-import com.music.spotui.ui.theme.AppBackground
-import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.navigation.artistRoute
+import com.music.spotui.ui.theme.AppleMusicRed
+import com.music.spotui.ui.theme.LocalAppleDark
+import com.music.spotui.ui.theme.SFProDisplay
+import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.AlbumViewModel
-import kotlinx.coroutines.delay
-
 
 @Composable
 fun AlbumScreen(navController: NavController, albumName: String, artist: String = "") {
-
-
-    val albumViewModel : AlbumViewModel = hiltViewModel()
+    val albumViewModel: AlbumViewModel = hiltViewModel()
     val songs by albumViewModel.songs.collectAsState()
     val albums by albumViewModel.albums.collectAsState()
 
-    // Load this album's actual tracks from Spotify (by name, disambiguated by artist).
     LaunchedEffect(albumName, artist) {
         albumViewModel.loadAlbumSongs(albumName, artist)
     }
 
     val context = LocalContext.current
-
-
-
-
-    Log.d("check", albumName.toString())
+    val bg = MaterialTheme.colorScheme.background
 
     Surface(
+        color = bg,
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(bg),
     ) {
         val albumsResponse = (albums as? Response.Success)?.data.orEmpty()
         val songsResponse = (songs as? Response.Success)?.data.orEmpty()
 
         when {
-            albums is Response.Loading && songs is Response.Loading -> {
-                Log.d("homeMain", "loading..-albums")
-                Loader()
-            }
-
+            albums is Response.Loading && songs is Response.Loading -> Loader()
             else -> {
-                Log.d("homeMain", "albums ready")
-                if (albumName == "Liked Songs"){
+                if (albumName == "Liked Songs") {
                     LikedSongsScreen(albumsResponse, songsResponse, navController, context)
-                }
-                else{
-                    SumUpAlbumScreen(navController = navController,albumViewModel, albumsResponse, songsResponse, albumName, context)
+                } else {
+                    SumUpAlbumScreen(
+                        navController = navController,
+                        albumViewModel = albumViewModel,
+                        albums = albumsResponse,
+                        songs = songsResponse,
+                        albumName = albumName,
+                        fallbackArtist = artist,
+                        context = context,
+                    )
                 }
             }
         }
     }
-
 }
+
+/**
+ * Authentic adaptive Light/Dark iOS Apple Music Album screen with centered
+ * 12.dp-rounded artwork, side-by-side Play/Shuffle buttons, clean metadata,
+ * hairline dividers, and live circular download progress indicators.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalGlideComposeApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun SumUpAlbumScreen(
@@ -136,39 +140,57 @@ fun SumUpAlbumScreen(
     albums: List<AlbumsModel>,
     songs: List<SongsModel>,
     albumName: String,
-    context: Context
+    fallbackArtist: String = "",
+    context: Context,
 ) {
-    // `songs` is already this album's track list (loaded by AlbumViewModel).
+    val isDark = LocalAppleDark.current
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val pillBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+
     val albumSongs: List<SongsModel> = songs
-
-    val albumByName : Map<String, List<AlbumsModel>> = albums.groupBy { it.name }
-    // The album may not be in the cached new-releases list (e.g. opened from
-    // search) — fall back to a model built from the album's first track.
-    val album : List<AlbumsModel> = albumByName[albumName]
-        ?: listOf(
-            AlbumsModel(
-                id = albumName.hashCode() and 0x7fffffff,
-                artists = albumSongs.firstOrNull()?.singer ?: "",
-                coverUri = albumSongs.firstOrNull()?.coverUri ?: "",
-                name = albumName,
-                time = "",
-            )
+    val albumByName: Map<String, List<AlbumsModel>> = albums.groupBy { it.name }
+    val currentAlbum = albumByName[albumName]?.firstOrNull()
+        ?: AlbumsModel(
+            id = albumName.hashCode() and 0x7fffffff,
+            artists = albumSongs.firstOrNull()?.singer ?: fallbackArtist,
+            coverUri = albumSongs.firstOrNull()?.coverUri ?: "",
+            name = albumName,
+            time = "",
         )
-    var dominentColor by remember {
-        mutableStateOf(Color(AppBackground.toArgb()))
-    }
-    Palette().extractSecondColorFromCoverUrl(context = context, album[0].coverUri){ color ->
-        dominentColor = color
+    val displayArtist = currentAlbum.artists
+        .ifBlank { albumSongs.firstOrNull()?.singer ?: fallbackArtist }
+    val releaseMeta = remember(currentAlbum.time, albumSongs.size) {
+        val cleanedTime = currentAlbum.time.trim()
+        val typeLabel = if (albumSongs.size == 1) "Single" else "Album"
+        if (cleanedTime.isNotBlank()) "$typeLabel · $cleanedTime" else typeLabel
     }
 
-    var isAlbumLiked by remember { mutableStateOf( isAlbumLiked(context, album[0].id.toString())) }
+    var dominantColor by remember { mutableStateOf(bg) }
+    Palette().extractSecondColorFromCoverUrl(context = context, currentAlbum.coverUri) { color ->
+        dominantColor = color
+    }
 
-    var snackbarMessage by remember {
-        mutableStateOf("")
+    var isAlbumLiked by remember(currentAlbum.id) {
+        mutableStateOf(isAlbumLiked(context, currentAlbum.id.toString()))
     }
-    var snackbarVisible by remember {
-        mutableStateOf(false)
+    var askDownloadAll by remember { mutableStateOf(false) }
+    if (askDownloadAll) {
+        com.music.spotui.ui.components.ConfirmDownloadAllDialog(
+            albumSongs.size,
+            onDismiss = { askDownloadAll = false },
+        ) {
+            com.music.spotui.di.Downloads.downloadAll(albumSongs, context)
+            Toast.makeText(
+                context,
+                "Downloading ${albumSongs.size} tracks…",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
     }
+
     var menuSong by remember { mutableStateOf<SongsModel?>(null) }
     menuSong?.let { sel ->
         com.music.spotui.ui.components.SongOptionsSheet(
@@ -178,202 +200,238 @@ fun SumUpAlbumScreen(
             onDismiss = { menuSong = null },
         )
     }
-    LaunchedEffect(snackbarVisible) {
-        delay(1500)
-        snackbarVisible = false
-    }
 
+    val headerTint = if (isDark) dominantColor.copy(alpha = 0.42f) else dominantColor.copy(alpha = 0.16f)
 
-
-    Log.d("color", dominentColor.toString())
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
             CenterAlignedTopAppBar(
-                modifier = Modifier.padding(16.dp, 0.dp),
                 navigationIcon = {
-                    Icon(
-                        modifier = Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            navController.navigateUp()
-                        },
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "",
-                        tint = Color.White)
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = Color.White,
-                ),
-                title = {
-                    Text(text = "")
-                }
-            )
-        }
-    ) { innerPadding ->
-
-
-        Column(modifier = Modifier
-            .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
-            .consumeWindowInsets(innerPadding)
-            .padding(bottom = innerPadding.calculateBottomPadding())
-            .verticalScroll(rememberScrollState())
-        ) {
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(460.dp)
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(dominentColor, Color(AppBackground.toArgb())),
-                            startY = -100f,
-
-                            ),
-
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .padding(start = 12.dp)
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(pillBg.copy(alpha = 0.9f))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { navController.navigateUp() },
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = AppleMusicRed,
+                            modifier = Modifier.size(20.dp),
                         )
-                ,
-                verticalArrangement = Arrangement.Center,
-               // horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Spacer(modifier = Modifier.padding(25.dp))
-
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    GlideImage(
-                        modifier = Modifier.size(230.dp),
-                        model = album[0].coverUri,
-                        failure = placeholder(R.drawable.placeholder),
-                        //loading = placeholder(R.drawable.album),
-                        //contentScale = ContentScale.Crop,
-                        contentDescription = "",
-                    )
-                }
-                Spacer(modifier = Modifier.padding(5.dp))
-                Text(modifier = Modifier
-                    .padding(20.dp, 5.dp, 0.dp, 0.dp),
-                    text = albumName,
-                    color = Color.White,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold)
-                Text(modifier = Modifier
-                    .padding(20.dp, 0.dp, 0.dp, 0.dp),
-                    text = album[0].artists.ifBlank { albumSongs.firstOrNull()?.singer ?: "" },
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium)
-                Text(modifier = Modifier
-                    .padding(20.dp, 0.dp, 0.dp, 0.dp),
-                    text = "Album : ${album[0].time}",
-                    color = Color.Gray,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
-
-                Row(horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    }
+                },
+                actions = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(end = 12.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(if (isAlbumLiked) AppleMusicRed else pillBg.copy(alpha = 0.9f))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    if (isAlbumLiked) {
+                                        removeLikedAlbumId(context, currentAlbum.id.toString())
+                                        Toast.makeText(context, "Removed from Library", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        addLikedAlbumId(context, currentAlbum.id.toString())
+                                        Toast.makeText(context, "Added to Library", Toast.LENGTH_SHORT).show()
+                                    }
+                                    isAlbumLiked = isAlbumLiked(context, currentAlbum.id.toString())
+                                },
+                        ) {
+                            Icon(
+                                imageVector = if (isAlbumLiked) Icons.Default.Check else Icons.Default.Add,
+                                contentDescription = if (isAlbumLiked) "In Library" else "Add to Library",
+                                tint = if (isAlbumLiked) Color.White else AppleMusicRed,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                        if (albumSongs.isNotEmpty()) {
+                            AppleBatchDownloadButton(
+                                songs = albumSongs,
+                                context = context,
+                                onRequestDownloadAll = { askDownloadAll = true },
+                                containerColor = pillBg.copy(alpha = 0.9f),
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
+                title = { Text(text = "") },
+            )
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            contentPadding = PaddingValues(
+                top = innerPadding.calculateTopPadding(),
+                bottom = 160.dp,
+            ),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(bg)
+                .consumeWindowInsets(innerPadding),
+        ) {
+            item {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
-                        .padding(20.dp, 0.dp)
-                ){
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(headerTint, bg),
+                            ),
+                        )
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 8.dp, bottom = 20.dp),
+                ) {
+                    GlideImage(
+                        modifier = Modifier
+                            .size(236.dp)
+                            .shadow(
+                                elevation = 18.dp,
+                                shape = RoundedCornerShape(12.dp),
+                                ambientColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.18f),
+                                spotColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.18f),
+                            )
+                            .clip(RoundedCornerShape(12.dp)),
+                        model = currentAlbum.coverUri,
+                        failure = placeholder(R.drawable.placeholder),
+                        contentScale = ContentScale.Crop,
+                        contentDescription = albumName,
+                    )
 
-                    if (snackbarVisible){
-                            Snackbar(showMessage = snackbarMessage)
-                        }
-                    else{
-                        // Let the action icons take their natural width — a fixed
-                        // 75dp squeezed the add + download buttons together.
-                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Text(
+                        text = albumName,
+                        color = onBg,
+                        fontFamily = SFProDisplay,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+
+                    if (displayArtist.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = displayArtist,
+                            color = AppleMusicRed,
+                            fontFamily = SFProText,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                val primaryArtist = displayArtist.substringBefore(",").trim()
+                                if (primaryArtist.isNotBlank()) {
+                                    navController.navigate(artistRoute(primaryArtist))
+                                }
+                            },
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = releaseMeta,
+                        color = secondary,
+                        fontFamily = SFProText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                    )
+
+                    if (albumSongs.isNotEmpty()) {
+                        val isPlayingNow = albumViewModel.currentSongPlayingState.value &&
+                            albumSongs.any { it.id == albumViewModel.currentSongId.value }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-
-                            GlideImage(
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .height(60.dp)
-                                    .width(32.dp)
-                                    .padding(0.dp, 5.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                ,
-                                model = album[0].coverUri,
-                                failure = placeholder(R.drawable.placeholder),
-                                //loading = placeholder(R.drawable.album),
-                                contentScale = ContentScale.Crop,
-                                contentDescription = "",
-                            )
-                            Icon(
-                                modifier = Modifier
-                                    .size(23.dp)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null
-                                    ) {
-                                        if (isAlbumLiked) {
-                                            removeLikedAlbumId(context, album[0].id.toString())
-                                            snackbarMessage = "Removed from Library"
-                                        } else {
-                                            addLikedAlbumId(context, album[0].id.toString())
-                                            snackbarMessage = "Added to Library"
-                                        }
-                                        isAlbumLiked = isAlbumLiked(context, album[0].id.toString())
-                                        snackbarVisible = true
-
-                                    },
-                                painter = if (isAlbumLiked){
-                                    painterResource(id = R.drawable.added)
-                                }
-                                else{
-                                    painterResource(id = R.drawable.ic_add)
-                                }
-                                ,
-                                tint = if (isAlbumLiked){
-                                    Color(AppPalette.toArgb())
-                                }
-                                else{
-                                    Color.White
-                                },
-                                contentDescription = ""
-                            )
-                            // Download the whole album (all tracks) for offline playback.
-                            var askDownloadAll by remember { mutableStateOf(false) }
-                            var albumDownloaded by remember(albumSongs) {
-                                mutableStateOf(com.music.spotui.di.Downloads.allDownloaded(albumSongs, context))
-                            }
-                            Icon(
-                                imageVector = if (albumDownloaded)
-                                    Icons.Default.CheckCircle else ImageVector.vectorResource(R.drawable.ic_download),
-                                tint = if (albumDownloaded) Color(AppPalette.toArgb()) else Color.White,
-                                modifier = Modifier
-                                    .size(24.dp)
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(AppleMusicRed)
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
                                     ) {
-                                        if (!albumDownloaded && albumSongs.isNotEmpty()) askDownloadAll = true
+                                        when {
+                                            isPlayingNow -> albumViewModel.setPlaying(false)
+                                            albumSongs.any { it.id == albumViewModel.currentSongId.value } ->
+                                                albumViewModel.setPlaying(true)
+                                            else -> {
+                                                albumViewModel.updateQueue(albumSongs)
+                                                SongPlayer.playSong(albumSongs[0].url, context)
+                                                albumViewModel.updateSongState(
+                                                    albumSongs[0].coverUri,
+                                                    albumSongs[0].title,
+                                                    albumSongs[0].singer,
+                                                    true,
+                                                    albumSongs[0].id,
+                                                    0,
+                                                    albumName,
+                                                )
+                                            }
+                                        }
                                     },
-                                contentDescription = "Download album",
-                            )
-                            if (askDownloadAll) {
-                                com.music.spotui.ui.components.ConfirmDownloadAllDialog(
-                                    albumSongs.size, onDismiss = { askDownloadAll = false },
-                                ) {
-                                    com.music.spotui.di.Downloads.downloadAll(albumSongs, context)
-                                    snackbarMessage = "Downloading ${albumSongs.size} tracks…"
-                                    snackbarVisible = true
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        painter = painterResource(
+                                            id = if (isPlayingNow) R.drawable.ic_playing else R.drawable.play_svgrepo_com,
+                                        ),
+                                        contentDescription = if (isPlayingNow) "Pause" else "Play",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isPlayingNow) "Pause" else "Play",
+                                        color = Color.White,
+                                        fontFamily = SFProText,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
                                 }
                             }
-                            Spacer(modifier = Modifier.width(16.dp))
-                            // Shuffle-play: start the album in random order.
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_player_shuffle),
-                                tint = Color.White,
+
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .size(24.dp)
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(pillBg)
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
@@ -391,176 +449,118 @@ fun SumUpAlbumScreen(
                                             )
                                         }
                                     },
-                                contentDescription = "Shuffle play",
-                            )
-                        }
-
-
-                        // Always visible: pause when playing, resume when this
-                        // album's track is paused, otherwise start from the top.
-                        if (albumSongs.isNotEmpty()) {
-                            val playing = albumViewModel.currentSongPlayingState.value
-                            androidx.compose.foundation.layout.Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(RoundedCornerShape(100.dp))
-                                    .background(Color.White)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null
-                                    ) {
-                                        when {
-                                            playing -> albumViewModel.setPlaying(false)
-                                            albumSongs.any { it.id == albumViewModel.currentSongId.value } ->
-                                                albumViewModel.setPlaying(true)
-                                            else -> {
-                                                albumViewModel.updateQueue(albumSongs)
-                                                SongPlayer.playSong(albumSongs[0].url, context)
-                                                albumViewModel.updateSongState(
-                                                    albumSongs[0].coverUri,
-                                                    albumSongs[0].title,
-                                                    albumSongs[0].singer,
-                                                    true,
-                                                    albumSongs[0].id,
-                                                    0,
-                                                    albumName
-                                                )
-                                            }
-                                        }
-                                    }
                             ) {
-                                Icon(
-                                    modifier = Modifier
-                                        .size(25.dp),
-                                    tint = Color.Black,
-                                    painter = painterResource(
-                                        id = if (playing) R.drawable.ic_playing else R.drawable.play_svgrepo_com,
-                                    ),
-                                    contentDescription = if (playing) "Pause" else "Play")
-                            }
-                        }
-                    }
-
-
-
-
-                }
-
-            }
-
-//            Spacer(modifier = Modifier.padding(25.dp))
-
-            if(albumSongs.isNotEmpty()){
-                repeat(albumSongs.size) {song ->
-                    com.music.spotui.ui.components.SwipeToQueue(albumSongs[song]) {
-
-
-                    var isLiked by remember {
-                        mutableStateOf(isSongLiked(context, albumSongs[song].id.toString()))
-                    }
-                    val likeState = albumViewModel.likeState.value
-                    LaunchedEffect(likeState){
-                        isLiked = isSongLiked(context, albumSongs[song].id.toString())
-                    }
-                    val songId = albumSongs[song].id
-
-                    val currentPlayingIndicatorColor = if(songId == albumViewModel.currentSongId.value) Color(AppPalette.toArgb()) else Color.White
-
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp, 8.dp)
-                            .combinedClickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onLongClick = { menuSong = albumSongs[song] },
-                                onClick = {
-                                    albumViewModel.updateQueue(albumSongs)
-                                    SongPlayer.playSong(albumSongs[song].url, context)
-                                    albumViewModel.updateSongState(
-                                        albumSongs[song].coverUri,
-                                        albumSongs[song].title,
-                                        albumSongs[song].singer,
-                                        true,
-                                        albumSongs[song].id,
-                                        song,
-                                        albumName
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_player_shuffle),
+                                        contentDescription = "Shuffle",
+                                        tint = AppleMusicRed,
+                                        modifier = Modifier.size(18.dp),
                                     )
-                                },
-                            )
-                    ) {
-
-                        Row(
-                            horizontalArrangement = Arrangement.Start,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f).padding(end = 12.dp)
-                        ) {
-//                        GlideImage(
-//                            modifier = Modifier.size(60.dp),
-//                            model = albumSongs[song].coverUri,
-//                            contentScale = ContentScale.Crop,
-//                            contentDescription = ""
-//                        )
-                            Column {
-                                Text(
-                                    text = albumSongs[song].title,
-                                    color = currentPlayingIndicatorColor,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = albumSongs[song].singer,
-                                    color = Color.Gray,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "Shuffle",
+                                        color = AppleMusicRed,
+                                        fontFamily = SFProText,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                             }
                         }
-
-                        Icon(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    if (isLiked) {
-                                        removeLikedSongId(context, songId.toString())
-                                    } else {
-                                        addLikedSongId(context, songId.toString())
-                                    }
-                                    isLiked = isSongLiked(context, songId.toString())
-                                    albumViewModel.updateLikeState(!albumViewModel.likeState.value)
-
-                                },
-                            painter = if (isLiked){
-                                painterResource(id = R.drawable.added)
-                            }
-                            else{
-                                painterResource(id = R.drawable.ic_add)
-                            }
-                            ,
-                            tint = if (isLiked){
-                                Color.White
-                            }else{
-                                Color.Gray
-                            },
-                            contentDescription = ""
-                        )
-                    }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.padding(80.dp))
-        }
+            if (albumSongs.isNotEmpty()) {
+                item {
+                    HorizontalDivider(
+                        color = dividerColor,
+                        thickness = 0.5.dp,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                }
 
+                itemsIndexed(albumSongs, key = { idx, s -> "${s.id}_$idx" }) { index, song ->
+                    com.music.spotui.ui.components.SwipeToQueue(song) {
+                        val isCurrent = song.id == albumViewModel.currentSongId.value
+                        val titleColor = if (isCurrent) AppleMusicRed else onBg
+
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .combinedClickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onLongClick = { menuSong = song },
+                                        onClick = {
+                                            albumViewModel.updateQueue(albumSongs)
+                                            SongPlayer.playSong(song.url, context)
+                                            albumViewModel.updateSongState(
+                                                song.coverUri,
+                                                song.title,
+                                                song.singer,
+                                                true,
+                                                song.id,
+                                                index,
+                                                albumName,
+                                            )
+                                        },
+                                    )
+                                    .padding(start = 20.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
+                            ) {
+                                Text(
+                                    text = "${index + 1}",
+                                    color = if (isCurrent) AppleMusicRed else secondary,
+                                    fontFamily = SFProText,
+                                    fontSize = 14.sp,
+                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                    modifier = Modifier.width(28.dp),
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = song.title,
+                                        color = titleColor,
+                                        fontFamily = SFProText,
+                                        fontSize = 16.sp,
+                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (song.singer.isNotBlank() && song.singer != displayArtist) {
+                                        Text(
+                                            text = song.singer,
+                                            color = secondary,
+                                            fontFamily = SFProText,
+                                            fontSize = 13.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                AppleDownloadButton(song = song, context = context, size = 24.dp)
+                                IconButton(onClick = { menuSong = song }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_dots),
+                                        contentDescription = "Options for ${song.title}",
+                                        tint = secondary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                            if (index < albumSongs.lastIndex) {
+                                HorizontalDivider(
+                                    color = dividerColor,
+                                    thickness = 0.5.dp,
+                                    modifier = Modifier.padding(start = 48.dp, end = 20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

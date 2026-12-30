@@ -34,8 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -144,7 +145,7 @@ fun SumUpSearchScreen(
     val mixed = remember(results) { mixSearchResults(results) }
 
     LazyColumn(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 130.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 160.dp),
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
@@ -646,7 +647,7 @@ fun SearchAlbumRow(album: com.music.spotui.data.entity.AlbumsModel, onClick: () 
 private val browseCategories: List<Triple<String, Color, String>> = listOf(
     Triple("Music", Color(0xFFDC148C), "Top hits"),
     Triple("Podcasts", Color(0xFF1E3264), "Podcast"),
-    Triple("Made For You", Color(0xFF8768A8), "Discover weekly"),
+    Triple("Made For You", Color(0xFFFA2D48), "Essential hits"),
     Triple("New Releases", Color(0xFFE8115B), "New releases"),
     Triple("Pop", Color(0xFF8D67AB), "Pop"),
     Triple("Hip-Hop", Color(0xFF477D95), "Hip hop"),
@@ -704,13 +705,21 @@ private fun BrowseCategoryTile(
 ) {
     val context = LocalContext.current
     val cover by androidx.compose.runtime.produceState(initialValue = "", key1 = query) {
-        value = com.music.spotui.data.api.BrowseTileImages.coverFor(context, query)
+        value = if (name == "Made For You") "" else com.music.spotui.data.api.BrowseTileImages.coverFor(context, query)
     }
+    val tileBrush = if (name == "Made For You") {
+        androidx.compose.ui.graphics.Brush.linearGradient(
+            colors = listOf(Color(0xFFFA2D48), Color(0xFF8E2DE2)),
+        )
+    } else null
     Box(
         modifier = modifier
             .height(108.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(color)
+            .then(
+                if (tileBrush != null) Modifier.background(tileBrush)
+                else Modifier.background(color),
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -780,67 +789,73 @@ fun SearchStickyBar(
     onFocusChange: (Boolean) -> Unit = {},
     onTextChange: (String) -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f))
-            .padding(horizontal = 20.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .height(50.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 14.dp),
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))
+            .padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
-        Icon(
-            painterResource(id = R.drawable.ic_sf_search),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            contentDescription = "Search",
-            modifier = Modifier.size(20.dp),
-        )
-
-        TextField(
-            enabled = true,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { onFocusChange(it.isFocused) },
-            value = text,
-            textStyle = TextStyle.Default.copy(
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Normal,
-            ),
-            colors = TextFieldDefaults.colors(
-                unfocusedContainerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                cursorColor = AppPalette,
-            ),
-            singleLine = true,
-            onValueChange = onTextChange,
-            placeholder = {
-                Text(
-                    text = "Artists, Songs, Lyrics and More",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Normal,
+                .fillMaxWidth()
+                .height(46.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 14.dp),
+        ) {
+            Icon(
+                painterResource(id = R.drawable.ic_sf_search),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentDescription = "Search",
+                modifier = Modifier.size(19.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier.weight(1f),
+            ) {
+                if (text.isEmpty()) {
+                    Text(
+                        text = "Artists, Songs, Lyrics and More",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = text,
+                    onValueChange = onTextChange,
+                    singleLine = true,
+                    cursorBrush = SolidColor(AppPalette),
+                    textStyle = TextStyle(
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.Normal,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { onFocusChange(it.isFocused) },
                 )
             }
-        )
-        if (text.isNotEmpty()) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                contentDescription = "Clear search",
-                modifier = Modifier
-                    .size(18.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { onTextChange("") },
-            )
+            if (text.isNotEmpty()) {
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentDescription = "Clear search",
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { onTextChange("") },
+                )
+            }
         }
     }
 }

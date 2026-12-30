@@ -1,6 +1,5 @@
 package com.music.spotui.ui.screens
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,8 +8,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,16 +20,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,16 +43,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -61,11 +63,19 @@ import com.bumptech.glide.integration.compose.placeholder
 import com.music.spotui.R
 import com.music.spotui.data.api.Response
 import com.music.spotui.di.SongPlayer
+import com.music.spotui.ui.components.AppleBatchDownloadButton
+import com.music.spotui.ui.components.AppleDownloadButton
 import com.music.spotui.ui.components.Loader
-import com.music.spotui.ui.theme.AppBackground
-import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.AppleMusicRed
+import com.music.spotui.ui.theme.LocalAppleDark
+import com.music.spotui.ui.theme.SFProDisplay
+import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.LikedSongsViewModel
 
+/**
+ * Authentic adaptive Light/Dark iOS Apple Music Favorites / Liked Songs screen
+ * with circular download progress indicators on rows and header.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalGlideComposeApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun LikedSongsScreen(navController: NavController) {
@@ -74,8 +84,14 @@ fun LikedSongsScreen(navController: NavController) {
     val songsResp by likedSongsViewModel.songs.collectAsState()
     val context = LocalContext.current
 
-    val songs = (songsResp as? Response.Success)?.data.orEmpty()
+    val isDark = LocalAppleDark.current
+    val bg = MaterialTheme.colorScheme.background
+    val onBg = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val pillBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
 
+    val songs = (songsResp as? Response.Success)?.data.orEmpty()
 
     var menuSong by remember { mutableStateOf<com.music.spotui.data.entity.SongsModel?>(null) }
     menuSong?.let { sel ->
@@ -84,8 +100,6 @@ fun LikedSongsScreen(navController: NavController) {
             navController = navController,
             context = context,
             onDismiss = {
-                // If the song was unliked in the menu, drop it from the list right
-                // away (the Spotify-side removal is already in flight).
                 if (!com.music.spotui.data.preferences.isSongLiked(context, sel.id.toString())) {
                     likedSongsViewModel.removeLocally(sel.id)
                 }
@@ -94,149 +108,217 @@ fun LikedSongsScreen(navController: NavController) {
         )
     }
 
-    // Spotify's Liked Songs uses a purple → dark gradient.
-    val likedColor = Color(0xFF5038A0)
+    var askDownloadAll by remember { mutableStateOf(false) }
+    if (askDownloadAll) {
+        com.music.spotui.ui.components.ConfirmDownloadAllDialog(
+            songs.size,
+            onDismiss = { askDownloadAll = false },
+        ) {
+            com.music.spotui.di.Downloads.downloadAll(songs, context)
+            android.widget.Toast.makeText(
+                context,
+                "Downloading ${songs.size} tracks…",
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
 
     Surface(
+        color = bg,
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(AppBackground.toArgb()))
+            .background(bg),
     ) {
         if (songsResp is Response.Loading) {
             Loader()
             return@Surface
         }
 
+        val headerTint = if (isDark) AppleMusicRed.copy(alpha = 0.24f) else AppleMusicRed.copy(alpha = 0.10f)
+
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
-                    modifier = Modifier.padding(16.dp, 0.dp),
                     navigationIcon = {
-                        Icon(
-                            modifier = Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { navController.navigateUp() },
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "",
-                            tint = Color.White
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(pillBg.copy(alpha = 0.9f))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { navController.navigateUp() },
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = AppleMusicRed,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
+                    actions = {
+                        if (songs.isNotEmpty()) {
+                            AppleBatchDownloadButton(
+                                songs = songs,
+                                context = context,
+                                onRequestDownloadAll = { askDownloadAll = true },
+                                containerColor = pillBg.copy(alpha = 0.9f),
+                                modifier = Modifier.padding(end = 12.dp),
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = Color.Transparent,
-                        titleContentColor = Color.White,
                     ),
-                    title = { Text(text = "") }
+                    title = { Text(text = "") },
                 )
-            }
+            },
         ) { innerPadding ->
             LazyColumn(
-                contentPadding = innerPadding,
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = 160.dp,
+                ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(AppBackground.toArgb()))
-                    .consumeWindowInsets(innerPadding)
+                    .background(bg)
+                    .consumeWindowInsets(innerPadding),
             ) {
                 item {
                     Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(440.dp)
                             .background(
                                 brush = Brush.verticalGradient(
-                                    colors = listOf(likedColor, Color(AppBackground.toArgb())),
-                                    startY = -100f,
+                                    colors = listOf(headerTint, bg),
                                 ),
-                            ),
-                        verticalArrangement = Arrangement.Center,
+                            )
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 8.dp, bottom = 20.dp),
                     ) {
-                        Spacer(modifier = Modifier.padding(25.dp))
-
                         Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(230.dp)
-                                    .background(
-                                        brush = Brush.linearGradient(
-                                            colors = listOf(Color(0xFF8E6FE0), Color(0xFF3B2A82)),
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Favorite,
-                                    contentDescription = "",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(90.dp),
+                                .size(236.dp)
+                                .shadow(
+                                    elevation = 18.dp,
+                                    shape = RoundedCornerShape(12.dp),
+                                    ambientColor = AppleMusicRed.copy(alpha = if (isDark) 0.45f else 0.25f),
+                                    spotColor = AppleMusicRed.copy(alpha = if (isDark) 0.45f else 0.25f),
                                 )
-                            }
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(
+                                            Color(0xFFFF5A76),
+                                            AppleMusicRed,
+                                            Color(0xFFD7002A),
+                                        ),
+                                    ),
+                                ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Favorite,
+                                contentDescription = "Favourite Songs",
+                                tint = Color.White,
+                                modifier = Modifier.size(92.dp),
+                            )
                         }
-                        Spacer(modifier = Modifier.padding(5.dp))
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
                         Text(
-                            modifier = Modifier.padding(20.dp, 5.dp, 0.dp, 0.dp),
                             text = "Liked Songs",
-                            color = Color.White,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold
+                            color = onBg,
+                            fontFamily = SFProDisplay,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp,
+                            textAlign = TextAlign.Center,
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            modifier = Modifier.padding(20.dp, 4.dp, 20.dp, 0.dp),
-                            text = "${songs.size} songs",
-                            color = Color.Gray,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
+                            text = "${songs.size} ${if (songs.size == 1) "song" else "songs"}",
+                            color = AppleMusicRed,
+                            fontFamily = SFProText,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
                         )
 
-                        Row(
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                                .padding(20.dp, 0.dp)
-                        ) {
-                            // Download all liked songs for offline playback.
-                            var askDownloadAll by remember { mutableStateOf(false) }
-                            var likedDownloaded by remember(songs) {
-                                mutableStateOf(songs.isNotEmpty() && com.music.spotui.di.Downloads.allDownloaded(songs, context))
-                            }
-                            if (songs.isNotEmpty()) {
-                                Icon(
-                                    imageVector = if (likedDownloaded)
-                                        Icons.Default.CheckCircle else ImageVector.vectorResource(R.drawable.ic_download),
-                                    tint = if (likedDownloaded) Color(AppPalette.toArgb()) else Color.White,
+                        if (songs.isNotEmpty()) {
+                            val isPlayingNow = likedSongsViewModel.currentSongPlayingState.value &&
+                                songs.any { it.id == likedSongsViewModel.currentSongId.value }
+
+                            Spacer(modifier = Modifier.height(18.dp))
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(24.dp)
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(AppleMusicRed)
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null,
                                         ) {
-                                            if (!likedDownloaded) askDownloadAll = true
+                                            when {
+                                                isPlayingNow -> likedSongsViewModel.setPlaying(false)
+                                                songs.any { it.id == likedSongsViewModel.currentSongId.value } ->
+                                                    likedSongsViewModel.setPlaying(true)
+                                                else -> {
+                                                    likedSongsViewModel.updateQueue(songs)
+                                                    SongPlayer.playSong(songs[0].url, context)
+                                                    likedSongsViewModel.updateSongState(
+                                                        songs[0].coverUri,
+                                                        songs[0].title,
+                                                        songs[0].singer,
+                                                        true,
+                                                        songs[0].id,
+                                                        0,
+                                                        "Liked Songs",
+                                                    )
+                                                }
+                                            }
                                         },
-                                    contentDescription = "Download liked songs",
-                                )
-                                if (askDownloadAll) {
-                                    com.music.spotui.ui.components.ConfirmDownloadAllDialog(
-                                        songs.size, onDismiss = { askDownloadAll = false },
-                                    ) {
-                                        com.music.spotui.di.Downloads.downloadAll(songs, context)
-                                        android.widget.Toast.makeText(
-                                            context, "Downloading ${songs.size} tracks…", android.widget.Toast.LENGTH_SHORT,
-                                        ).show()
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            painter = painterResource(
+                                                id = if (isPlayingNow) R.drawable.ic_playing else R.drawable.play_svgrepo_com,
+                                            ),
+                                            contentDescription = if (isPlayingNow) "Pause" else "Play",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = if (isPlayingNow) "Pause" else "Play",
+                                            color = Color.White,
+                                            fontFamily = SFProText,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                // Shuffle-play: start liked songs in random order.
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_player_shuffle),
-                                    tint = Color.White,
+
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(24.dp)
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(pillBg)
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null,
@@ -254,118 +336,122 @@ fun LikedSongsScreen(navController: NavController) {
                                                 )
                                             }
                                         },
-                                    contentDescription = "Shuffle play",
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                            }
-                            // Always visible: pause when playing, resume when this
-                            // list's track is paused, otherwise start from the top.
-                            if (songs.isNotEmpty()) {
-                                val playing = likedSongsViewModel.currentSongPlayingState.value
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(52.dp)
-                                        .clip(RoundedCornerShape(100.dp))
-                                        .background(Color.White)
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null
-                                        ) {
-                                            when {
-                                                playing -> likedSongsViewModel.setPlaying(false)
-                                                songs.any { it.id == likedSongsViewModel.currentSongId.value } ->
-                                                    likedSongsViewModel.setPlaying(true)
-                                                else -> {
-                                                    likedSongsViewModel.updateQueue(songs)
-                                                    SongPlayer.playSong(songs[0].url, context)
-                                                    likedSongsViewModel.updateSongState(
-                                                        songs[0].coverUri,
-                                                        songs[0].title,
-                                                        songs[0].singer,
-                                                        true,
-                                                        songs[0].id,
-                                                        0,
-                                                        "Liked Songs"
-                                                    )
-                                                }
-                                            }
-                                        }
                                 ) {
-                                    Icon(
-                                        modifier = Modifier.size(25.dp),
-                                        tint = Color.Black,
-                                        painter = painterResource(
-                                            id = if (playing) R.drawable.ic_playing else R.drawable.play_svgrepo_com,
-                                        ),
-                                        contentDescription = if (playing) "Pause" else "Play"
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_player_shuffle),
+                                            contentDescription = "Shuffle",
+                                            tint = AppleMusicRed,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = "Shuffle",
+                                            color = AppleMusicRed,
+                                            fontFamily = SFProText,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
-                    com.music.spotui.ui.components.SwipeToQueue(song) {
-                    val currentColor = if (song.id == likedSongsViewModel.currentSongId.value)
-                        Color(AppPalette.toArgb()) else Color.White
-
-                    Row(
-                        horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp, 8.dp)
-                            .combinedClickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onLongClick = { menuSong = song },
-                                onClick = {
-                                    likedSongsViewModel.updateQueue(songs)
-                                    SongPlayer.playSong(song.url, context)
-                                    likedSongsViewModel.updateSongState(
-                                        song.coverUri,
-                                        song.title,
-                                        song.singer,
-                                        true,
-                                        song.id,
-                                        index,
-                                        "Liked Songs"
-                                    )
-                                },
-                            )
-                    ) {
-                        GlideImage(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(10.dp)),
-                            model = song.coverUri,
-                            failure = placeholder(R.drawable.placeholder),
-                            contentScale = ContentScale.Crop,
-                            contentDescription = ""
+                if (songs.isNotEmpty()) {
+                    item {
+                        HorizontalDivider(
+                            color = dividerColor,
+                            thickness = 0.5.dp,
+                            modifier = Modifier.padding(horizontal = 20.dp),
                         )
-                        Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
-                            Text(
-                                text = song.title,
-                                color = currentColor,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = song.singer,
-                                color = Color.Gray,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1
-                            )
-                        }
-                    }
                     }
                 }
 
-                item { Spacer(modifier = Modifier.padding(80.dp)) }
+                itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                    com.music.spotui.ui.components.SwipeToQueue(song) {
+                        val isCurrent = song.id == likedSongsViewModel.currentSongId.value
+                        val currentColor = if (isCurrent) AppleMusicRed else onBg
+
+                        Column {
+                            Row(
+                                horizontalArrangement = Arrangement.Start,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .combinedClickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onLongClick = { menuSong = song },
+                                        onClick = {
+                                            likedSongsViewModel.updateQueue(songs)
+                                            SongPlayer.playSong(song.url, context)
+                                            likedSongsViewModel.updateSongState(
+                                                song.coverUri,
+                                                song.title,
+                                                song.singer,
+                                                true,
+                                                song.id,
+                                                index,
+                                                "Liked Songs",
+                                            )
+                                        },
+                                    )
+                                    .padding(start = 20.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                            ) {
+                                GlideImage(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                    model = song.coverUri,
+                                    failure = placeholder(R.drawable.placeholder),
+                                    contentScale = ContentScale.Crop,
+                                    contentDescription = song.title,
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .padding(start = 12.dp)
+                                        .weight(1f),
+                                ) {
+                                    Text(
+                                        text = song.title,
+                                        color = currentColor,
+                                        fontFamily = SFProText,
+                                        fontSize = 15.sp,
+                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = song.singer,
+                                        color = secondary,
+                                        fontFamily = SFProText,
+                                        fontSize = 13.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                AppleDownloadButton(song = song, context = context, size = 24.dp)
+                                IconButton(onClick = { menuSong = song }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_dots),
+                                        contentDescription = "Options for ${song.title}",
+                                        tint = secondary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                            if (index < songs.lastIndex) {
+                                HorizontalDivider(
+                                    color = dividerColor,
+                                    thickness = 0.5.dp,
+                                    modifier = Modifier.padding(start = 80.dp, end = 20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
