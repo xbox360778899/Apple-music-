@@ -39,6 +39,7 @@ import com.music.spotui.R
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.draw.shadow
 import com.music.spotui.ui.theme.AppPalette
@@ -91,7 +92,7 @@ fun AppleProfileIconButton(
     }
 }
 
-/** Apple Music section header with an optional red "See All" action. */
+/** Apple Music 7.1.0 section header: bold title immediately followed by inline gray chevron `>`. */
 @Composable
 fun AppleSectionHeader(
     title: String,
@@ -102,7 +103,16 @@ fun AppleSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 10.dp),
+            .then(
+                if (onSeeAllClick != null) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onSeeAllClick,
+                    )
+                } else Modifier
+            )
+            .padding(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 10.dp),
     ) {
         Text(
             text = title,
@@ -111,24 +121,16 @@ fun AppleSectionHeader(
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.5).sp,
-            modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (onSeeAllClick != null) {
-            Text(
-                text = "See All",
-                color = AppPalette,
-                fontFamily = SFProText,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { onSeeAllClick() }
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
+            Spacer(modifier = Modifier.width(2.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "See all $title",
+                tint = Color(0xFF8E8E93),
+                modifier = Modifier.size(22.dp),
             )
         }
     }

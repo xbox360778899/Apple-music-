@@ -1,19 +1,13 @@
-import { Play } from 'lucide-react';
-import { ALBUMS, EDITORIAL_PLAYLISTS, TRACKS } from '../../data/catalog';
+import { ALBUMS, EDITORIAL_PLAYLISTS } from '../../data/catalog';
 import type { CollectionTarget } from '../../types/music';
-import { formatTime } from '../../utils/musicLogic';
 import { Artwork } from '../Artwork';
 
 interface BrowseViewProps {
-  currentTrackId: string;
   onOpenCollection: (target: CollectionTarget) => void;
-  onPlayTrack: (trackId: string, queue?: string[]) => void;
 }
 
 export function BrowseView({
-  currentTrackId,
   onOpenCollection,
-  onPlayTrack,
 }: BrowseViewProps) {
   const spotlights = [
     {
@@ -32,8 +26,6 @@ export function BrowseView({
       note: 'Analog synths soaked in rain and crimson neon.',
     },
   ];
-
-  const chartTracks = TRACKS.slice(0, 6);
 
   return (
     <div className="view-enter mx-auto max-w-[1220px] px-5 pt-6 pb-8 lg:px-9 lg:pt-8">
@@ -109,62 +101,6 @@ export function BrowseView({
               </p>
             </button>
           ))}
-        </div>
-      </section>
-
-      {/* Top Songs chart list */}
-      <section className="mb-9" aria-labelledby="browse-top-songs">
-        <h2
-          id="browse-top-songs"
-          className="mb-3 text-[22px] font-bold tracking-tight text-white"
-        >
-          Top Songs
-        </h2>
-        <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
-          {chartTracks.map((track, idx) => {
-            const active = track.id === currentTrackId;
-            return (
-              <button
-                key={track.id}
-                type="button"
-                onClick={() =>
-                  onPlayTrack(
-                    track.id,
-                    chartTracks.map((t) => t.id)
-                  )
-                }
-                className="group flex min-h-[64px] items-center gap-3 border-b border-white/10 py-2 text-left transition-colors hover:bg-white/5"
-              >
-                <span className="w-5 text-center text-[14px] font-semibold text-white/50 tabular-nums">
-                  {idx + 1}
-                </span>
-                <Artwork
-                  artwork={track.artwork}
-                  className="h-12 w-12 shrink-0"
-                  roundedClass="rounded-[10px]"
-                />
-                <div className="min-w-0 flex-1">
-                  <p
-                    className={`truncate text-[15px] font-semibold ${
-                      active ? 'text-[#1ed760]' : 'text-white'
-                    }`}
-                  >
-                    {track.title}
-                  </p>
-                  <p className="truncate text-[13px] text-white/55">
-                    {track.artist} · {track.albumTitle}
-                  </p>
-                </div>
-                <span className="mr-1 text-[12px] text-white/45 tabular-nums">
-                  {formatTime(track.duration)}
-                </span>
-                <Play
-                  className="h-4 w-4 shrink-0 text-white/45 group-hover:text-[#1ed760]"
-                  aria-hidden="true"
-                />
-              </button>
-            );
-          })}
         </div>
       </section>
 

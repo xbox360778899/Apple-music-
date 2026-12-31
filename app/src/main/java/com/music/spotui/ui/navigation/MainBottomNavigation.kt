@@ -67,11 +67,11 @@ fun MainBottomNavigation(
         Routes.Search,
     )
 
-    val pillBg = if (isDark) Color(0xEC1C1C1E) else Color(0xF0FFFFFF)
+    val pillBg = if (isDark) Color(0xF01C1C1E) else Color(0xF7F7F7F8)
     val pillBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
-    val activeCapsule = if (isDark) Color.White.copy(alpha = 0.14f) else AppPalette.copy(alpha = 0.10f)
-    val activeTint = AppPalette
-    val inactiveTint = if (isDark) Color(0xFFD1D1D6) else Color(0xFF3C3C43).copy(alpha = 0.72f)
+    val activeTint = if (isDark) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    val inactiveTint = if (isDark) Color.White else Color.Black
+    val pillShape = RoundedCornerShape(50)
 
     AnimatedVisibility(
         visible = bottomBarState.value,
@@ -81,7 +81,7 @@ fun MainBottomNavigation(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 8.dp),
+                .padding(bottom = 10.dp),
         ) {
             AnimatedVisibility(
                 visible = bottomBarPlayerState.value,
@@ -93,23 +93,23 @@ fun MainBottomNavigation(
                 }
             }
 
-            // Floating rounded pill tab bar (matches real Apple Music Android screenshots)
+            // Floating full-pill tab bar — 1:1 replica of Apple Music 7.1.0 screenshot
             Row(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp)
+                    .padding(horizontal = 18.dp)
                     .shadow(
-                        elevation = if (isDark) 10.dp else 14.dp,
-                        shape = RoundedCornerShape(34.dp),
-                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.12f),
-                        spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.14f),
+                        elevation = if (isDark) 14.dp else 10.dp,
+                        shape = pillShape,
+                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.08f),
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.10f),
                     )
-                    .clip(RoundedCornerShape(34.dp))
+                    .clip(pillShape)
                     .background(pillBg)
-                    .border(0.6.dp, pillBorder, RoundedCornerShape(34.dp))
-                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                    .border(0.75.dp, pillBorder, pillShape)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
             ) {
                 val navStack by navController.currentBackStackEntryAsState()
                 val currentRoute = navStack?.destination?.route
@@ -121,9 +121,7 @@ fun MainBottomNavigation(
                         verticalArrangement = Arrangement.Center,
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(if (selected) activeCapsule else Color.Transparent)
+                            .height(48.dp)
                             .clickable(
                                 interactionSource = NoRippleInteractionSource(),
                                 indication = null,
@@ -141,15 +139,16 @@ fun MainBottomNavigation(
                             painter = painterResource(id = item.icon),
                             contentDescription = item.label,
                             tint = if (selected) activeTint else inactiveTint,
-                            modifier = Modifier.size(21.dp),
+                            modifier = Modifier.size(24.dp),
                         )
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(3.dp))
                         Text(
                             text = item.label,
                             color = if (selected) activeTint else inactiveTint,
                             fontFamily = SFProText,
-                            fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 10.5.sp,
+                            letterSpacing = 0.1.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                         )
                     }

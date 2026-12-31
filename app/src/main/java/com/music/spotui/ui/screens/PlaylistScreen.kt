@@ -23,10 +23,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,11 +49,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +67,8 @@ import com.music.spotui.data.api.Response
 import com.music.spotui.data.entity.AlbumsModel
 import com.music.spotui.di.Palette
 import com.music.spotui.di.SongPlayer
+import com.music.spotui.ui.components.AppleBackCircleButton
+import com.music.spotui.ui.components.AppleOverflowMenuButton
 import com.music.spotui.ui.components.Loader
 import com.music.spotui.ui.theme.AppleMusicRed
 import com.music.spotui.ui.theme.LocalAppleDark
@@ -157,41 +157,61 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
         }
 
         val headerTint = if (isDark) dominantColor.copy(alpha = 0.45f) else dominantColor.copy(alpha = 0.16f)
+        var showTopMenu by remember { mutableStateOf(false) }
 
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
                     navigationIcon = {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .padding(start = 12.dp)
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(pillBg.copy(alpha = 0.85f))
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) { navController.navigateUp() },
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = AppleMusicRed,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
+                        AppleBackCircleButton(
+                            onClick = { navController.navigateUp() },
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
                     },
                     actions = {
                         if (songs.isNotEmpty()) {
-                            com.music.spotui.ui.components.AppleBatchDownloadButton(
-                                songs = songs,
-                                context = context,
-                                onRequestDownloadAll = { askDownloadAll = true },
-                                containerColor = pillBg.copy(alpha = 0.85f),
-                                modifier = Modifier.padding(end = 12.dp),
-                            )
+                            Box(modifier = Modifier.padding(end = 12.dp)) {
+                                AppleOverflowMenuButton(onClick = { showTopMenu = true })
+                                DropdownMenu(
+                                    expanded = showTopMenu,
+                                    onDismissRequest = { showTopMenu = false },
+                                    modifier = Modifier.background(if (isDark) Color(0xFF1C1C1E) else Color.White),
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Shuffle Play", fontFamily = SFProText) },
+                                        onClick = {
+                                            showTopMenu = false
+                                            playlistViewModel.startShuffled(displaySongs)?.let { first ->
+                                                SongPlayer.playSong(first.url, context)
+                                                playlistViewModel.updateSongState(
+                                                    first.coverUri,
+                                                    first.title,
+                                                    first.singer,
+                                                    true,
+                                                    first.id,
+                                                    0,
+                                                    playlist.name,
+                                                )
+                                            }
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Download All", fontFamily = SFProText) },
+                                        onClick = {
+                                            showTopMenu = false
+                                            askDownloadAll = true
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Change Sort Order", fontFamily = SFProText) },
+                                        onClick = {
+                                            showTopMenu = false
+                                            sortOrder = (sortOrder + 1) % 4
+                                        },
+                                    )
+                                }
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -289,25 +309,62 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                             )
                         }
 
-                        // Apple Music Play + Shuffle side-by-side rounded action buttons
+                        // Apple Music 7.1.0 centered action bar: Shuffle circle | Black/White Play pill | + circle
                         if (songs.isNotEmpty()) {
                             val isPlayingNow = playlistViewModel.currentSongPlayingState.value &&
                                 songs.any { it.id == playlistViewModel.currentSongId.value }
+                            val playPillBg = if (isDark) Color.White else Color(0xFF1C1C1E)
+                            val playPillFg = if (isDark) Color.Black else Color.White
+                            val sideCircleBg = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
 
                             Spacer(modifier = Modifier.height(18.dp))
 
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                // Play / Pause button
+                                // Shuffle circle button
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(sideCircleBg)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                        ) {
+                                            playlistViewModel.startShuffled(displaySongs)?.let { first ->
+                                                SongPlayer.playSong(first.url, context)
+                                                playlistViewModel.updateSongState(
+                                                    first.coverUri,
+                                                    first.title,
+                                                    first.singer,
+                                                    true,
+                                                    first.id,
+                                                    0,
+                                                    playlist.name,
+                                                )
+                                            }
+                                        },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_player_shuffle),
+                                        contentDescription = "Shuffle",
+                                        tint = onBg,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+
+                                // Solid Black (Light Mode) / White (Dark Mode) Pill Play Button
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .width(164.dp)
                                         .height(48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(AppleMusicRed)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(playPillBg)
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null,
@@ -338,63 +395,29 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                                 id = if (isPlayingNow) R.drawable.ic_playing else R.drawable.play_svgrepo_com,
                                             ),
                                             contentDescription = if (isPlayingNow) "Pause" else "Play",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(18.dp),
+                                            tint = playPillFg,
+                                            modifier = Modifier.size(16.dp),
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = if (isPlayingNow) "Pause" else "Play",
-                                            color = Color.White,
+                                            color = playPillFg,
                                             fontFamily = SFProText,
-                                            fontSize = 16.sp,
+                                            fontSize = 17.sp,
                                             fontWeight = FontWeight.SemiBold,
                                         )
                                     }
                                 }
 
-                                // Shuffle button
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(pillBg)
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null,
-                                        ) {
-                                            playlistViewModel.startShuffled(displaySongs)?.let { first ->
-                                                SongPlayer.playSong(first.url, context)
-                                                playlistViewModel.updateSongState(
-                                                    first.coverUri,
-                                                    first.title,
-                                                    first.singer,
-                                                    true,
-                                                    first.id,
-                                                    0,
-                                                    playlist.name,
-                                                )
-                                            }
-                                        },
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_player_shuffle),
-                                            contentDescription = "Shuffle",
-                                            tint = AppleMusicRed,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "Shuffle",
-                                            color = AppleMusicRed,
-                                            fontFamily = SFProText,
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                    }
-                                }
+                                // Circular Download / Add button (matches Apple Music 7.1.0 action bar)
+                                com.music.spotui.ui.components.AppleBatchDownloadButton(
+                                    songs = songs,
+                                    context = context,
+                                    onRequestDownloadAll = { askDownloadAll = true },
+                                    size = 48.dp,
+                                    containerColor = sideCircleBg,
+                                    tint = onBg,
+                                )
                             }
 
                             Spacer(modifier = Modifier.height(14.dp))

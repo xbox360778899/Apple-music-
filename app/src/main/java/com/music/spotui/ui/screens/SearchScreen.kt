@@ -877,7 +877,7 @@ fun SearchStickyBar(
     onTextChange: (String) -> Unit,
 ) {
     val isDark = LocalAppleDark.current
-    val pillBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val pillBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFEFEFF4)
 
     Box(
         modifier = Modifier
@@ -889,8 +889,8 @@ fun SearchStickyBar(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
-                .clip(RoundedCornerShape(24.dp))
+                .height(48.dp)
+                .clip(RoundedCornerShape(26.dp))
                 .background(pillBg)
                 .padding(horizontal = 16.dp),
         ) {
@@ -898,7 +898,7 @@ fun SearchStickyBar(
                 painterResource(id = R.drawable.ic_sf_search),
                 tint = Color(0xFF8E8E93),
                 contentDescription = "Search",
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(19.dp),
             )
             Spacer(Modifier.width(10.dp))
             Box(

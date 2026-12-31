@@ -605,48 +605,37 @@ fun AppleReplayHeroCard(
     }
 }
 
-/** Authentic Apple Music "More to Explore" row with crisp hairline divider and chevron. */
+/** Authentic Apple Music 7.1.0 "More to Explore" full-width row with hairline divider (no chevron). */
 @Composable
 fun AppleExploreListRow(
     title: String,
     showDivider: Boolean,
     onClick: () -> Unit,
 ) {
+    val isDark = LocalAppleDark.current
     val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val dividerColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        Text(
+            text = title,
+            color = onBg,
+            fontFamily = SFProText,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Normal,
+            letterSpacing = (-0.2).sp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-        ) {
-            Text(
-                text = title,
-                color = onBg,
-                fontFamily = SFProText,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = secondary.copy(alpha = 0.6f),
-                modifier = Modifier.size(20.dp),
-            )
-        }
+                .padding(horizontal = 18.dp, vertical = 15.dp),
+        )
         if (showDivider) {
             HorizontalDivider(
-                color = dividerColor.copy(alpha = 0.55f),
-                thickness = 0.5.dp,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp),
+                color = dividerColor,
+                thickness = 0.7.dp,
             )
         }
     }

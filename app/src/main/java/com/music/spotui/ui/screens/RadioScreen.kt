@@ -544,63 +544,59 @@ fun RadioScreen(navController: NavController) {
             }
         }
 
-        // Watch Interviews >
+        // Watch Interviews > — clean 16:9 editorial thumbnails matching Screenshots 4, 6 & 8
         item {
             AppleSectionHeader(
                 title = "Watch Interviews",
                 onSeeAllClick = { navController.navigate(categoryRoute("Music interview live", "Interviews")) },
             )
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(radioInterviews.size) { i ->
                     val (title, subtitle, colors) = radioInterviews[i]
+                    val liveThumb = radioFeed.stations.getOrNull(i + 2)?.coverUri.orEmpty()
                     Column(
                         modifier = Modifier
-                            .width(248.dp)
+                            .width(214.dp)
                             .clickable { playStationQuery(title, title) },
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(142.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .height(122.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(Brush.linearGradient(listOf(colors.first, colors.second))),
                         ) {
+                            if (liveThumb.isNotBlank()) {
+                                GlideImage(
+                                    model = liveThumb,
+                                    contentDescription = title,
+                                    contentScale = ContentScale.Crop,
+                                    loading = placeholder(R.drawable.placeholder),
+                                    failure = placeholder(R.drawable.placeholder),
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
                             Text(
                                 text = "♪music",
                                 color = Color.White.copy(alpha = 0.9f),
                                 fontFamily = SFProText,
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(10.dp),
+                                    .align(Alignment.TopStart)
+                                    .padding(8.dp),
                             )
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color.White.copy(alpha = 0.25f)),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = "Play interview",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
                         }
-                        Spacer(Modifier.height(7.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
                             text = title,
                             color = onBg,
                             fontFamily = SFProText,
                             fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -608,7 +604,7 @@ fun RadioScreen(navController: NavController) {
                             text = subtitle,
                             color = secondary,
                             fontFamily = SFProText,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -617,56 +613,69 @@ fun RadioScreen(navController: NavController) {
             }
         }
 
-        // International Broadcasters >
+        // International Broadcasters > — white bordered station logo cards with TuneIn subtitle (Screenshot 8)
         item {
             AppleSectionHeader(
                 title = "International Broadcasters",
                 onSeeAllClick = { navController.navigate(categoryRoute("International radio hits", "Broadcasters")) },
             )
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(internationalBroadcasters.size) { i ->
-                    val (stationName, region, color) = internationalBroadcasters[i]
+                    val (stationName, _, color) = internationalBroadcasters[i]
                     Column(
                         horizontalAlignment = Alignment.Start,
                         modifier = Modifier
-                            .width(142.dp)
+                            .width(148.dp)
                             .clickable { playStationQuery(stationName, stationName) },
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(142.dp)
+                                .size(148.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(color),
+                                .background(Color.White)
+                                .then(
+                                    Modifier.padding(1.dp)
+                                ),
                         ) {
-                            Text(
-                                text = stationName,
-                                color = Color.White,
-                                fontFamily = SFProDisplay,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Black,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 10.dp),
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(if (i == 4) color else Color.White),
+                            ) {
+                                Text(
+                                    text = stationName,
+                                    color = if (i == 4) Color.White else color,
+                                    fontFamily = SFProDisplay,
+                                    fontSize = 22.sp,
+                                    lineHeight = 24.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = (-0.6).sp,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                )
+                            }
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = stationName,
                             color = onBg,
                             fontFamily = SFProText,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = region,
+                            text = "TuneIn",
                             color = secondary,
                             fontFamily = SFProText,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

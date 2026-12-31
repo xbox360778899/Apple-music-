@@ -65,7 +65,6 @@ import com.music.spotui.ui.components.SongOptionsSheet
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.navigation.categoryRoute
-import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.theme.LocalAppleDark
 import com.music.spotui.ui.theme.SFProDisplay
 import com.music.spotui.ui.theme.SFProText
@@ -80,25 +79,29 @@ private val top100Regions = listOf(
 )
 
 private val cityCharts = listOf(
+    Triple("Dubai", "Dubai hits", listOf(Color(0xFF9C27B0), Color(0xFFFFB74D))),
+    Triple("San Francisco", "San Francisco hits", listOf(Color(0xFF546E7A), Color(0xFFB0BEC5))),
     Triple("Mumbai", "Mumbai hits", listOf(Color(0xFF1E88E5), Color(0xFFFFB74D))),
     Triple("Delhi", "Delhi trending songs", listOf(Color(0xFFE53935), Color(0xFFFFD54F))),
-    Triple("Bengaluru", "Bengaluru hits", listOf(Color(0xFF43A047), Color(0xFF00ACC1))),
     Triple("London", "London top hits", listOf(Color(0xFF5E35B1), Color(0xFFEC407A))),
-    Triple("New York", "New York hits", listOf(Color(0xFF00897B), Color(0xFF3949AB))),
 )
 
-private data class ComingSoonAlbum(
-    val title: String,
-    val artist: String,
-    val isExplicit: Boolean,
-    val c1: Color,
-    val c2: Color,
+private val newThisWeekMixes = listOf(
+    Triple("NYE 2027 DJ Mix", "PLAY RECORDS", true to (Color(0xFFB45309) to Color(0xFF000000))),
+    Triple("NYE 2027 (DJ Mix)", "Malugi", false to (Color(0xFF94A3B8) to Color(0xFF334155))),
+    Triple("NYE 2027 (DJ Mix)", "Chloé", false to (Color(0xFF64748B) to Color(0xFF1E293B))),
+)
+
+private val newMusicVideos = listOf(
+    Triple("AK47", "Meek Mill", true to (Color(0xFF083344) to Color(0xFF155E75))),
+    Triple("Monsta", "2 Chainz & CeeLo Green", true to (Color(0xFF064E3B) to Color(0xFF134E4A))),
+    Triple("Stuck", "LANY", false to (Color(0xFF1E3A8A) to Color(0xFF3B82F6))),
 )
 
 private val comingSoonAlbums = listOf(
-    ComingSoonAlbum("UGLY", "Teddy Swims", true, Color(0xFF1F2937), Color(0xFFB91C1C)),
-    ComingSoonAlbum("Keep the Lights On", "Kameron Marlowe", false, Color(0xFF78350F), Color(0xFFD97706)),
-    ComingSoonAlbum("Midnight Horizons", "The Weeknd", true, Color(0xFF0F172A), Color(0xFF6D28D9)),
+    Triple("UGLY", "Teddy Swims", true to (Color(0xFF94A3B8) to Color(0xFF334155))),
+    Triple("Kameron Marlowe", "Kameron Marlowe", false to (Color(0xFF78350F) to Color(0xFFB45309))),
+    Triple("Wasteland", "Clutch", false to (Color(0xFF18181B) to Color(0xFF52525B))),
 )
 
 private val moreToExploreItems = listOf(
@@ -113,10 +116,11 @@ private val moreToExploreItems = listOf(
 )
 
 /**
- * 1:1 iOS 2026 Apple Music New / Browse screen:
- * Top-right circular frosted `⋮` menu, New Releases, Coming Soon > (with UGLY [E] Teddy Swims & Kameron Marlowe),
- * Daily Top 100 mosaics, City Charts, Everyone's Listening To…, Top Songs with inline AppleDownloadButton,
- * and More to Explore inside a grouped inset rounded card.
+ * Pixel-accurate Apple Music 7.1.0 New / Browse screen matching Screenshots 5, 9 & 10:
+ * Best New Songs > (4-row stacked horizontal pager), New This Week > (NYE 2027 DJ Mixes),
+ * Recent Releases >, Watch Interviews > (16:9), New Music Videos > (16:9),
+ * Coming Soon > (UGLY [E] Teddy Swims, Kameron Marlowe), Daily Top 100, City Charts,
+ * and full-width flat More to Explore rows with hairline dividers (no chevrons).
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
@@ -156,25 +160,25 @@ fun BrowseScreen(navController: NavController) {
     val bg = MaterialTheme.colorScheme.background
     val onBg = MaterialTheme.colorScheme.onBackground
     val secondary = Color(0xFF8E8E93)
-    val groupBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
     val menuBg = if (isDark) Color(0xFF1C1C1E) else Color.White
     val dividerColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
 
     Surface(color = bg, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            contentPadding = PaddingValues(bottom = 176.dp),
+            contentPadding = PaddingValues(bottom = 170.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .background(bg)
                 .statusBarsPadding(),
         ) {
+            // Top bar: New + circular frosted ⋮
             item {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 16.dp, top = 22.dp, bottom = 6.dp),
+                        .padding(start = 18.dp, end = 16.dp, top = 18.dp, bottom = 4.dp),
                 ) {
                     Text(
                         text = "New",
@@ -225,96 +229,186 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
-            // New Releases Carousel
-            if (catalog.topAlbums.isNotEmpty()) {
+            // 1. Best New Songs > — 4-row stacked horizontal pager (Screenshot 9)
+            if (catalog.topSongs.isNotEmpty()) {
                 item {
-                    AppleSectionHeader(title = "New Releases")
+                    AppleSectionHeader(
+                        title = "Best New Songs",
+                        onSeeAllClick = { navController.navigate(categoryRoute("Best new songs", "Best New Songs")) },
+                    )
+                    val columns = catalog.topSongs.take(16).chunked(4)
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
-                        items(catalog.topAlbums.size) { i ->
-                            val album = catalog.topAlbums[i]
-                            AppleArtworkCard(
-                                imageUrl = album.coverUri,
-                                title = album.name,
-                                subtitle = album.artists,
-                                size = 168.dp,
-                                onClick = { navController.navigate(albumRoute(album.name, album.artists)) },
-                            )
+                        items(columns.size) { colIdx ->
+                            val colItems = columns[colIdx]
+                            Column(modifier = Modifier.width(308.dp)) {
+                                colItems.forEachIndexed { rowIdx, song ->
+                                    val absIdx = colIdx * 4 + rowIdx
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                playerViewModel.updateQueue(catalog.topSongs)
+                                                playerViewModel.playSongAt(catalog.topSongs, absIdx, context)
+                                            }
+                                            .padding(vertical = 7.dp),
+                                    ) {
+                                        GlideImage(
+                                            model = song.coverUri,
+                                            contentDescription = song.title,
+                                            contentScale = ContentScale.Crop,
+                                            loading = placeholder(R.drawable.placeholder),
+                                            failure = placeholder(R.drawable.placeholder),
+                                            modifier = Modifier
+                                                .size(50.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                        )
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = song.title,
+                                                color = onBg,
+                                                fontFamily = SFProText,
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = song.singer,
+                                                color = secondary,
+                                                fontFamily = SFProText,
+                                                fontSize = 14.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        AppleDownloadButton(song = song, context = context, size = 22.dp)
+                                        Spacer(Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.MoreVert,
+                                            contentDescription = "Options",
+                                            tint = secondary,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clickable { menuSong = song },
+                                        )
+                                    }
+                                    if (rowIdx < colItems.lastIndex) {
+                                        HorizontalDivider(
+                                            color = dividerColor,
+                                            thickness = 0.6.dp,
+                                            modifier = Modifier.padding(start = 62.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // Coming Soon > Carousel (matches Screenshot 10: UGLY [E] Teddy Swims, Kameron Marlowe)
+            // 2. New This Week > — NYE 2027 DJ Mixes carousel (Screenshot 9)
             item {
                 AppleSectionHeader(
-                    title = "Coming Soon",
-                    onSeeAllClick = { navController.navigate(categoryRoute("New releases", "Coming Soon")) },
+                    title = "New This Week",
+                    onSeeAllClick = { navController.navigate(categoryRoute("New Year DJ mix 2027", "New This Week")) },
                 )
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(comingSoonAlbums.size) { i ->
-                        val item = comingSoonAlbums[i]
-                        val liveCover = catalog.topAlbums.getOrNull(i + 2)?.coverUri.orEmpty()
+                    items(newThisWeekMixes.size) { i ->
+                        val (title, subtitle, meta) = newThisWeekMixes[i]
+                        val (isExplicit, colors) = meta
+                        val cover = catalog.topAlbums.getOrNull(i)?.coverUri.orEmpty()
                         Column(
                             modifier = Modifier
-                                .width(164.dp)
-                                .clickable { navController.navigate(albumRoute(item.title, item.artist)) },
+                                .width(172.dp)
+                                .clickable { navController.navigate(categoryRoute("$title $subtitle", title)) },
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(164.dp)
+                                    .size(172.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Brush.linearGradient(listOf(item.c1, item.c2))),
+                                    .background(Brush.linearGradient(listOf(colors.first, colors.second))),
                             ) {
-                                if (liveCover.isNotBlank()) {
+                                if (cover.isNotBlank()) {
                                     GlideImage(
-                                        model = liveCover,
-                                        contentDescription = item.title,
+                                        model = cover,
+                                        contentDescription = title,
                                         contentScale = ContentScale.Crop,
                                         loading = placeholder(R.drawable.placeholder),
                                         failure = placeholder(R.drawable.placeholder),
                                         modifier = Modifier.fillMaxSize(),
                                     )
-                                } else {
-                                    Text(
-                                        text = item.title.uppercase(),
-                                        color = Color.White,
-                                        fontFamily = SFProDisplay,
-                                        fontSize = 24.sp,
-                                        fontWeight = FontWeight.Black,
-                                        modifier = Modifier
-                                            .align(Alignment.Center)
-                                            .padding(12.dp),
-                                    )
                                 }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                colors = listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent, Color.Black.copy(alpha = 0.45f)),
+                                            ),
+                                        ),
+                                )
+                                Text(
+                                    text = "DJ Mix",
+                                    color = Color.White.copy(alpha = 0.92f),
+                                    fontFamily = SFProText,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(10.dp),
+                                )
+                                Text(
+                                    text = "♪music",
+                                    color = Color.White.copy(alpha = 0.92f),
+                                    fontFamily = SFProText,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(10.dp),
+                                )
+                                Text(
+                                    text = "NYE 2027",
+                                    color = Color.White,
+                                    fontFamily = SFProDisplay,
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .padding(horizontal = 10.dp),
+                                )
                             }
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(7.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = item.title,
+                                    text = title,
                                     color = onBg,
                                     fontFamily = SFProText,
                                     fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontWeight = FontWeight.Normal,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
-                                if (item.isExplicit) {
+                                if (isExplicit) {
                                     Spacer(Modifier.width(5.dp))
                                     AppleExplicitBadge()
                                 }
                             }
                             Text(
-                                text = item.artist,
+                                text = subtitle,
                                 color = secondary,
                                 fontFamily = SFProText,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -323,15 +417,244 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
-            // Daily Top 100 — authentic Apple Music mosaic cards
+            // 3. Recent Releases > (Screenshot 9)
+            if (catalog.topAlbums.isNotEmpty()) {
+                item {
+                    AppleSectionHeader(
+                        title = "Recent Releases",
+                        onSeeAllClick = { navController.navigate(categoryRoute("New releases", "Recent Releases")) },
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(catalog.topAlbums.size) { i ->
+                            val album = catalog.topAlbums[i]
+                            AppleArtworkCard(
+                                imageUrl = album.coverUri,
+                                title = album.name,
+                                subtitle = album.artists,
+                                size = 172.dp,
+                                onClick = { navController.navigate(albumRoute(album.name, album.artists)) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4. Watch Interviews > — 16:9 clean thumbnails (Screenshot 10)
+            item {
+                AppleSectionHeader(
+                    title = "Watch Interviews",
+                    onSeeAllClick = { navController.navigate(categoryRoute("Music interview", "Watch Interviews")) },
+                )
+                val interviews = listOf(
+                    Triple("Kings of Leon on performing", "Kings of Leon", Color(0xFF334155) to Color(0xFF0F172A)),
+                    Triple("Sheryl Crow: The Journey", "Sheryl Crow & Zane Lowe", Color(0xFF4C1D95) to Color(0xFF1E1B4B)),
+                    Triple("Elton John's Rocket Hour", "Haute & Freddy", Color(0xFF9A3412) to Color(0xFF431407)),
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(interviews.size) { i ->
+                        val (title, subtitle, colors) = interviews[i]
+                        val cover = catalog.recommendations.getOrNull(i)?.coverUri.orEmpty()
+                        Column(
+                            modifier = Modifier
+                                .width(208.dp)
+                                .clickable { navController.navigate(categoryRoute(title, title)) },
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(118.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Brush.linearGradient(listOf(colors.first, colors.second))),
+                            ) {
+                                if (cover.isNotBlank()) {
+                                    GlideImage(
+                                        model = cover,
+                                        contentDescription = title,
+                                        contentScale = ContentScale.Crop,
+                                        loading = placeholder(R.drawable.placeholder),
+                                        failure = placeholder(R.drawable.placeholder),
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                                Text(
+                                    text = "♪music",
+                                    color = Color.White.copy(alpha = 0.9f),
+                                    fontFamily = SFProText,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(8.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = title,
+                                color = onBg,
+                                fontFamily = SFProText,
+                                fontSize = 15.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = subtitle,
+                                color = secondary,
+                                fontFamily = SFProText,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 5. New Music Videos > — 16:9 wide rounded cards (Screenshot 10)
+            item {
+                AppleSectionHeader(
+                    title = "New Music Videos",
+                    onSeeAllClick = { navController.navigate(categoryRoute("New music videos", "New Music Videos")) },
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(newMusicVideos.size) { i ->
+                        val (title, artist, meta) = newMusicVideos[i]
+                        val (isExplicit, colors) = meta
+                        val cover = catalog.recommendations.getOrNull(i + 3)?.coverUri.orEmpty()
+                        Column(
+                            modifier = Modifier
+                                .width(208.dp)
+                                .clickable { navController.navigate(categoryRoute("$title $artist", title)) },
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(118.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Brush.linearGradient(listOf(colors.first, colors.second))),
+                            ) {
+                                if (cover.isNotBlank()) {
+                                    GlideImage(
+                                        model = cover,
+                                        contentDescription = title,
+                                        contentScale = ContentScale.Crop,
+                                        loading = placeholder(R.drawable.placeholder),
+                                        failure = placeholder(R.drawable.placeholder),
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = title,
+                                    color = onBg,
+                                    fontFamily = SFProText,
+                                    fontSize = 15.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (isExplicit) {
+                                    Spacer(Modifier.width(5.dp))
+                                    AppleExplicitBadge()
+                                }
+                            }
+                            Text(
+                                text = artist,
+                                color = secondary,
+                                fontFamily = SFProText,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 6. Coming Soon > — UGLY [E] Teddy Swims, Kameron Marlowe (Screenshot 5 & 10)
+            item {
+                AppleSectionHeader(
+                    title = "Coming Soon",
+                    onSeeAllClick = { navController.navigate(categoryRoute("Upcoming albums", "Coming Soon")) },
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(comingSoonAlbums.size) { i ->
+                        val (title, artist, meta) = comingSoonAlbums[i]
+                        val (isExplicit, colors) = meta
+                        val cover = catalog.topAlbums.getOrNull(i + 4)?.coverUri.orEmpty()
+                        Column(
+                            modifier = Modifier
+                                .width(172.dp)
+                                .clickable { navController.navigate(albumRoute(title, artist)) },
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(172.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Brush.linearGradient(listOf(colors.first, colors.second))),
+                            ) {
+                                if (cover.isNotBlank()) {
+                                    GlideImage(
+                                        model = cover,
+                                        contentDescription = title,
+                                        contentScale = ContentScale.Crop,
+                                        loading = placeholder(R.drawable.placeholder),
+                                        failure = placeholder(R.drawable.placeholder),
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(7.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = title,
+                                    color = onBg,
+                                    fontFamily = SFProText,
+                                    fontSize = 15.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (isExplicit) {
+                                    Spacer(Modifier.width(5.dp))
+                                    AppleExplicitBadge()
+                                }
+                            }
+                            Text(
+                                text = artist,
+                                color = secondary,
+                                fontFamily = SFProText,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 7. Daily Top 100 >
             item {
                 AppleSectionHeader(
                     title = "Daily Top 100",
                     onSeeAllClick = { navController.navigate(categoryRoute("Top global hits", "Daily Top 100")) },
                 )
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(top100Regions.size) { i ->
                         val (region, query, colors) = top100Regions[i]
@@ -345,15 +668,15 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
-            // City Charts — Top 25 city cards
+            // 8. City Charts > (Dubai, San Francisco, Mumbai, Delhi, London)
             item {
                 AppleSectionHeader(
                     title = "City Charts",
                     onSeeAllClick = { navController.navigate(categoryRoute("Top hits", "City Charts")) },
                 )
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(cityCharts.size) { i ->
                         val (city, query, colors) = cityCharts[i]
@@ -369,131 +692,19 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
-            // Personalized Recommendations
-            if (catalog.recommendations.isNotEmpty()) {
-                item {
-                    AppleSectionHeader(title = "Everyone's Listening To…")
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        items(catalog.recommendations.size) { i ->
-                            val rec = catalog.recommendations[i]
-                            AppleArtworkCard(
-                                imageUrl = rec.coverUri,
-                                title = rec.title,
-                                subtitle = rec.singer,
-                                size = 152.dp,
-                                onClick = {
-                                    playerViewModel.updateQueue(catalog.recommendations)
-                                    playerViewModel.playSongAt(catalog.recommendations, i, context)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Top Songs Chart (with inline Apple Music download progress)
-            if (catalog.topSongs.isNotEmpty()) {
-                item {
-                    AppleSectionHeader(title = "Top Songs")
-                }
-                val topSongs = catalog.topSongs.take(12)
-                items(topSongs.size) { i ->
-                    val song = topSongs[i]
-                    val isCurrent = song.id == playerViewModel.currentSongId.value
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                playerViewModel.updateQueue(catalog.topSongs)
-                                playerViewModel.playSongAt(catalog.topSongs, i, context)
-                            }
-                            .padding(start = 16.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
-                    ) {
-                        GlideImage(
-                            model = song.coverUri,
-                            contentDescription = song.title,
-                            contentScale = ContentScale.Crop,
-                            loading = placeholder(R.drawable.placeholder),
-                            failure = placeholder(R.drawable.placeholder),
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = "${i + 1}",
-                            color = if (i < 3) AppPalette else secondary,
-                            fontFamily = SFProText,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.width(22.dp),
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = song.title,
-                                color = if (isCurrent) AppPalette else onBg,
-                                fontFamily = SFProText,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = song.singer,
-                                color = secondary,
-                                fontFamily = SFProText,
-                                fontSize = 14.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        AppleDownloadButton(song = song, context = context, size = 24.dp)
-                        Spacer(Modifier.width(2.dp))
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Options",
-                            tint = secondary,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clickable { menuSong = song },
-                        )
-                    }
-                    if (i < topSongs.lastIndex) {
-                        HorizontalDivider(
-                            color = dividerColor,
-                            thickness = 0.6.dp,
-                            modifier = Modifier.padding(start = 102.dp, end = 16.dp),
-                        )
-                    }
-                }
-            }
-
-            // More to Explore — grouped inset rounded card matching Screenshot 10
+            // 9. More to Explore — exact full-width flat rows with hairline dividers (Screenshot 5)
             item {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(6.dp))
                 AppleSectionHeader(title = "More to Explore")
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(groupBg),
-                ) {
-                    moreToExploreItems.forEachIndexed { idx, (title, query) ->
-                        AppleExploreListRow(
-                            title = title,
-                            showDivider = idx < moreToExploreItems.lastIndex,
-                            onClick = {
-                                if (title == "Browse by Genre") navController.navigate(Routes.Search.route)
-                                else navController.navigate(categoryRoute(query, title))
-                            },
-                        )
-                    }
+                moreToExploreItems.forEachIndexed { idx, (title, query) ->
+                    AppleExploreListRow(
+                        title = title,
+                        showDivider = idx < moreToExploreItems.lastIndex,
+                        onClick = {
+                            if (title == "Browse by Genre") navController.navigate(Routes.Search.route)
+                            else navController.navigate(categoryRoute(query, title))
+                        },
+                    )
                 }
             }
         }

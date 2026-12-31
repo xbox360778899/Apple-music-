@@ -173,6 +173,7 @@ fun AppleBatchDownloadButton(
     context: Context,
     onRequestDownloadAll: () -> Unit,
     modifier: Modifier = Modifier,
+    size: Dp = 34.dp,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
     tint: Color = AppleMusicRed,
 ) {
@@ -207,11 +208,13 @@ fun AppleBatchDownloadButton(
     }
 
     val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    val ringSize = size * 0.58f
+    val iconSize = size * 0.48f
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(34.dp)
+            .size(size)
             .clip(CircleShape)
             .background(containerColor)
             .clickable(
@@ -231,11 +234,11 @@ fun AppleBatchDownloadButton(
                     trackColor = trackColor,
                     strokeWidth = 2.4.dp,
                     strokeCap = StrokeCap.Round,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(ringSize),
                 )
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(ringSize * 0.28f)
                         .clip(RoundedCornerShape(1.5.dp))
                         .background(tint),
                 )
@@ -244,7 +247,7 @@ fun AppleBatchDownloadButton(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(22.dp)
+                        .size(ringSize)
                         .clip(CircleShape)
                         .background(tint),
                 ) {
@@ -252,7 +255,7 @@ fun AppleBatchDownloadButton(
                         imageVector = Icons.Default.Check,
                         contentDescription = "All downloaded",
                         tint = Color.White,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(ringSize * 0.62f),
                     )
                 }
             }
@@ -261,7 +264,7 @@ fun AppleBatchDownloadButton(
                     imageVector = ImageVector.vectorResource(R.drawable.ic_download),
                     contentDescription = "Download all",
                     tint = tint,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }

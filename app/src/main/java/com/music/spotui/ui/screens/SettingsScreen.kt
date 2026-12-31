@@ -135,8 +135,8 @@ fun SettingsScreen(navController: NavController) {
     val isSignedIn = AppleAccountStore.isSignedIn(context)
 
     val isDark = LocalAppleDark.current
-    val canvasBg = if (isDark) Color(0xFF000000) else Color(0xFFF2F2F7)
-    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val canvasBg = if (isDark) Color(0xFF000000) else Color(0xFFFFFFFF)
+    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
     val onBg = if (isDark) Color.White else Color(0xFF000000)
     val secondary = Color(0xFF8E8E93)
     val dividerColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
@@ -222,43 +222,14 @@ fun SettingsScreen(navController: NavController) {
                 AppleBackCircleButton(onClick = { navController.popBackStack() })
                 Text(
                     text = "Settings",
-                    color = onBg,
+                    color = if (isDark) Color.White else Color(0xFF6E6E73),
                     fontFamily = SFProDisplay,
-                    fontSize = 18.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
-                Box {
-                    AppleOverflowMenuButton(onClick = { showMenu = true })
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                        modifier = Modifier.background(cardBg),
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Playback & Audio Engine", color = onBg, fontFamily = SFProText) },
-                            onClick = {
-                                showMenu = false
-                                showPlaybackControls = !showPlaybackControls
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Downloads", color = onBg, fontFamily = SFProText) },
-                            onClick = {
-                                showMenu = false
-                                navController.navigate(Routes.Downloads.route)
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Account Profile", color = onBg, fontFamily = SFProText) },
-                            onClick = {
-                                showMenu = false
-                                navController.navigate(Routes.Profile.route)
-                            },
-                        )
-                    }
-                }
+                Spacer(modifier = Modifier.size(36.dp))
             }
         },
     ) { padding ->
@@ -287,10 +258,10 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Text(
                         text = if (isSignedIn && appleAccount.name.isNotBlank()) appleAccount.name else "Sign In",
-                        color = if (isSignedIn) onBg else AppleMusicRed,
+                        color = onBg,
                         fontFamily = SFProText,
                         fontSize = 17.sp,
-                        fontWeight = if (isSignedIn) FontWeight.Medium else FontWeight.Normal,
+                        fontWeight = FontWeight.Normal,
                         modifier = Modifier.weight(1f),
                     )
                     if (isSignedIn && appleAccount.email.isNotBlank()) {
@@ -300,15 +271,8 @@ fun SettingsScreen(navController: NavController) {
                             fontFamily = SFProText,
                             fontSize = 13.sp,
                             maxLines = 1,
-                            modifier = Modifier.padding(end = 6.dp),
                         )
                     }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = secondary.copy(alpha = 0.65f),
-                        modifier = Modifier.size(18.dp),
-                    )
                 }
             }
 
@@ -618,28 +582,29 @@ fun SettingsScreen(navController: NavController) {
                 }
             }
 
-            // Authentic 2026 Apple Music footer
-            Spacer(Modifier.height(28.dp))
+            // Authentic 2026 Apple Music footer (left-aligned per Screenshots 1 & 2)
+            Spacer(Modifier.height(22.dp))
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.Start,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 26.dp),
             ) {
                 Text(
                     text = "Version 7.1.0 (1635)",
                     color = secondary,
                     fontFamily = SFProText,
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Start,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = "Copyright © 2015–2026 Apple Inc. All rights reserved.",
                     color = secondary,
                     fontFamily = SFProText,
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    textAlign = TextAlign.Start,
                 )
             }
         }
@@ -652,10 +617,10 @@ private fun IosSectionHeader(title: String) {
         text = title,
         color = Color(0xFF8E8E93),
         fontFamily = SFProText,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = 0.4.sp,
-        modifier = Modifier.padding(start = 32.dp, top = 22.dp, bottom = 6.dp, end = 16.dp),
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Normal,
+        letterSpacing = 0.2.sp,
+        modifier = Modifier.padding(start = 28.dp, top = 22.dp, bottom = 8.dp, end = 16.dp),
     )
 }
 
@@ -668,7 +633,7 @@ private fun GroupedInsetCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(cardBg),
         content = content,
     )
@@ -678,8 +643,7 @@ private fun GroupedInsetCard(
 private fun IosRowDivider(color: Color) {
     HorizontalDivider(
         color = color,
-        thickness = 0.6.dp,
-        modifier = Modifier.padding(start = 16.dp),
+        thickness = 0.7.dp,
     )
 }
 
@@ -691,39 +655,29 @@ private fun IosSettingsRow(
     secondary: Color,
     onClick: () -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = onBg,
-                fontFamily = SFProText,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Normal,
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    color = secondary,
-                    fontFamily = SFProText,
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp,
-                )
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = secondary.copy(alpha = 0.65f),
-            modifier = Modifier.size(18.dp),
+        Text(
+            text = title,
+            color = onBg,
+            fontFamily = SFProText,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Normal,
         )
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = subtitle,
+                color = secondary,
+                fontFamily = SFProText,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+            )
+        }
     }
 }
 

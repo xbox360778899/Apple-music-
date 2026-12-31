@@ -207,9 +207,7 @@ export default function App() {
 
         {activeTab === 'browse' && (
           <BrowseView
-            currentTrackId={player.currentTrack.id}
             onOpenCollection={setDetailTarget}
-            onPlayTrack={player.playTrack}
           />
         )}
 
