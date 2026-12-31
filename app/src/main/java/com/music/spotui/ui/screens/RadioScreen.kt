@@ -18,12 +18,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,7 +57,8 @@ import com.music.spotui.data.api.LiveCatalog
 import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.ui.components.AppleArtworkCard
 import com.music.spotui.ui.components.AppleConcentricStationCard
-import com.music.spotui.ui.components.AppleProfileIconButton
+import com.music.spotui.ui.components.AppleExplicitBadge
+import com.music.spotui.ui.components.AppleOverflowMenuButton
 import com.music.spotui.ui.components.AppleRadioLogoTile
 import com.music.spotui.ui.components.AppleSectionHeader
 import com.music.spotui.ui.components.SongOptionsSheet
@@ -73,18 +75,19 @@ import kotlinx.coroutines.launch
 private data class RadioStationTile(
     val kind: String,
     val label: String,
+    val schedule: String,
     val query: String,
     val accent: Color,
     val subtitle: String,
 )
 
 private val stationGridItems = listOf(
-    RadioStationTile("1", "Music 1", "Top global hits 2025", AppPalette, "The world's best new music."),
-    RadioStationTile("hits", "Music Hits", "Greatest pop hits", Color(0xFF00A8FF), "Songs you know and love."),
-    RadioStationTile("country", "Music Country", "Top country hits", Color(0xFFFFB300), "Where country music lives."),
-    RadioStationTile("musica", "Música Uno", "Latin hits", Color(0xFFE91E8C), "El ritmo que manda hoy."),
-    RadioStationTile("club", "Music Club", "Electronic dance hits", Color(0xFF1D1D1F), "Nonstop energy and DJ mixes."),
-    RadioStationTile("chill", "Music Chill", "Chill acoustic lofi", Color(0xFF00A8FF), "Relax, unwind, and focus."),
+    RadioStationTile("1", "Apple Music 1", "LIVE · 8:00 AM–10:00 AM", "Top global hits 2025", AppPalette, "The world's best new music."),
+    RadioStationTile("hits", "Apple Music Hits", "LIVE · ALL DAY", "Greatest pop hits", Color(0xFF00A8FF), "Songs you know and love."),
+    RadioStationTile("country", "Apple Music Country", "LIVE · NOW PLAYING", "Top country hits", Color(0xFFFFB300), "Where country music lives."),
+    RadioStationTile("musica", "Música Uno", "LIVE · 9:00 AM–11:00 AM", "Latin hits", Color(0xFFE91E8C), "El ritmo que manda hoy."),
+    RadioStationTile("club", "Apple Music Club", "LIVE · DJ SET", "Electronic dance hits", Color(0xFF1D1D1F), "Nonstop energy and DJ mixes."),
+    RadioStationTile("chill", "Apple Music Chill", "LIVE · 24/7", "Chill acoustic lofi", Color(0xFF00A8FF), "Relax, unwind, and focus."),
 )
 
 private data class RingStation(
@@ -103,11 +106,34 @@ private val concentricStations = listOf(
     RingStation("Rock", "Rock classics", Color(0xFFEA580C), Color(0xFF7C2D12)),
 )
 
+private val featuredEpisodes = listOf(
+    Triple("Rap Life Radio", "Best of 2026", "The tracks that defined the culture this year." to true),
+    Triple("SOULECTION", "Episode 758", "Joe Kay revisits the records that moved the room." to false),
+    Triple("The Kelleigh Bannen Show", "The Year's 15 Biggest Country Songs", "Country moments that struck a chord worldwide." to false),
+    Triple("Apple Music Specials", "Holiday Sessions", "Exclusive acoustic performances recorded live." to false),
+    Triple("The Ebro Show", "New Heat Friday", "Breaking voices and standout street anthems." to true),
+    Triple("5 on Fridays", "Weekend Warmup", "Five essential cuts to kick off your weekend." to true),
+)
+
+private val radioInterviews = listOf(
+    Triple("Elton John's Rocket Hour", "A conversation on timeless songwriting and new talent.", Color(0xFF1E3A8A) to Color(0xFF7C3AED)),
+    Triple("Stefflon Don: The New Wave", "Inside the global sound shaping UK & Caribbean music.", Color(0xFFBE123C) to Color(0xFFFB7185)),
+    Triple("The Zane Lowe Interview", "Deep dive into the studio sessions behind the album.", Color(0xFF0F172A) to Color(0xFF334155)),
+)
+
+private val internationalBroadcasters = listOf(
+    Triple("La Z 107.3", "Mexico City · Regional", Color(0xFFE11D48)),
+    Triple("Power987", "Johannesburg · Talk & Hits", Color(0xFF1D4ED8)),
+    Triple("NRJ Hits", "Paris · Global Pop", Color(0xFFDC2626)),
+    Triple("Radio Mirchi", "Mumbai · Bollywood", Color(0xFFF59E0B)),
+    Triple("Beats London", "London · Electronic", Color(0xFF0F766E)),
+)
+
 /**
- * Authentic Apple Music Radio screen matching the user's real Apple Music screenshots:
- * 2x3 crisp station tiles (1, HITS, COUNTRY, MÚSICA UNO, club, Chill),
- * Listen to Live Radio for Free hero cards, Music That Never Stops concentric-ring stations,
- * Stations For You, and Subscribe to Play Episodes stacked 3-row pager.
+ * 1:1 iOS 2026 Apple Music Radio screen:
+ * Circular frosted `⋮` menu, 3x2 station tiles, Live Radio schedule cards (Música Uno / 1 / Hits),
+ * Music That Never Stops concentric stations, Subscribe to Play Episodes with E badges,
+ * Watch Interviews, and International Broadcasters.
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
@@ -119,6 +145,7 @@ fun RadioScreen(navController: NavController) {
         mutableStateOf(LiveCatalog.peekRadioCached() ?: LiveCatalog.RadioFeedSnapshot())
     }
     var isRefreshing by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
     var menuSong by remember { mutableStateOf<SongsModel?>(null) }
 
     val refreshRadio: (Boolean) -> Unit = { force ->
@@ -159,8 +186,9 @@ fun RadioScreen(navController: NavController) {
     val isDark = LocalAppleDark.current
     val bg = MaterialTheme.colorScheme.background
     val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val secondary = Color(0xFF8E8E93)
+    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color.White
+    val dividerColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
 
     LazyColumn(
         contentPadding = PaddingValues(bottom = 176.dp),
@@ -169,7 +197,7 @@ fun RadioScreen(navController: NavController) {
             .background(bg)
             .statusBarsPadding(),
     ) {
-        // Header: Radio + Refresh + Profile
+        // Header: Radio + circular frosted ⋮ button
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -186,45 +214,46 @@ fun RadioScreen(navController: NavController) {
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.8).sp,
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable { refreshRadio(true) },
+                Box {
+                    AppleOverflowMenuButton(onClick = { showMenu = true })
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
+                        modifier = Modifier.background(cardBg),
                     ) {
-                        if (isRefreshing) {
-                            CircularProgressIndicator(
-                                color = AppPalette,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Refresh radio",
-                                tint = AppPalette,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
+                        DropdownMenuItem(
+                            text = { Text(if (isRefreshing) "Refreshing…" else "Refresh Radio", color = onBg, fontFamily = SFProText) },
+                            onClick = {
+                                showMenu = false
+                                refreshRadio(true)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Account Profile", color = onBg, fontFamily = SFProText) },
+                            onClick = {
+                                showMenu = false
+                                navController.navigate(Routes.Profile.route)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Settings", color = onBg, fontFamily = SFProText) },
+                            onClick = {
+                                showMenu = false
+                                navController.navigate(Routes.Settings.route)
+                            },
+                        )
                     }
-                    AppleProfileIconButton(onClick = { navController.navigate(Routes.Profile.route) })
                 }
             }
         }
 
-        // Authentic 2x3 Station Logo Grid (1, HITS, COUNTRY, MÚSICA UNO, club, Chill)
+        // Authentic 3x2 Station Logo Grid (1, HITS, COUNTRY, MÚSICA UNO, club, Chill)
         item {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 16.dp),
             ) {
                 stationGridItems.chunked(3).forEach { row ->
                     Row(
@@ -245,16 +274,21 @@ fun RadioScreen(navController: NavController) {
             Spacer(Modifier.height(6.dp))
         }
 
-        // Listen to Live Radio for Free (matches real Apple Music Radio screenshot)
+        // Listen to Live Radio for Free (features Música Uno + Apple Music 1 + Hits with schedule text)
         item {
             AppleSectionHeader(title = "Listen to Live Radio for Free")
+            val featuredOrder = listOf(stationGridItems[3], stationGridItems[0], stationGridItems[1])
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                items(3) { i ->
-                    val st = stationGridItems[i]
-                    val bottomScrim = if (i == 0) Color(0xFFB39B9B) else if (i == 1) Color(0xFF4A6FA5) else Color(0xFFB88746)
+                items(featuredOrder.size) { i ->
+                    val st = featuredOrder[i]
+                    val bottomScrim = when (st.kind) {
+                        "musica" -> Color(0xFFB3126B)
+                        "1" -> Color(0xFF9C7A7A)
+                        else -> Color(0xFF2E5C9A)
+                    }
                     Column(
                         modifier = Modifier
                             .width(292.dp)
@@ -269,18 +303,18 @@ fun RadioScreen(navController: NavController) {
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(198.dp)
+                                .height(190.dp)
                                 .background(Color.White),
                         ) {
-                            when (i) {
-                                0 -> Text(
+                            when (st.kind) {
+                                "1" -> Text(
                                     text = "1",
                                     color = AppleMusicRed,
                                     fontFamily = SFProDisplay,
                                     fontSize = 112.sp,
                                     fontWeight = FontWeight.Black,
                                 )
-                                1 -> Text(
+                                "hits" -> Text(
                                     text = "HITS",
                                     color = Color(0xFF0091FF),
                                     fontFamily = SFProDisplay,
@@ -288,14 +322,24 @@ fun RadioScreen(navController: NavController) {
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = (-2).sp,
                                 )
-                                else -> Text(
-                                    text = "COUNTRY",
-                                    color = Color(0xFF0057E7),
-                                    fontFamily = SFProDisplay,
-                                    fontSize = 44.sp,
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = (-1).sp,
-                                )
+                                else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = "MÚSICA",
+                                        color = Color(0xFFE91E8C),
+                                        fontFamily = SFProDisplay,
+                                        fontSize = 36.sp,
+                                        lineHeight = 36.sp,
+                                        fontWeight = FontWeight.Black,
+                                    )
+                                    Text(
+                                        text = "UNO",
+                                        color = Color(0xFFE91E8C),
+                                        fontFamily = SFProDisplay,
+                                        fontSize = 46.sp,
+                                        lineHeight = 44.sp,
+                                        fontWeight = FontWeight.Black,
+                                    )
+                                }
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -303,8 +347,8 @@ fun RadioScreen(navController: NavController) {
                                     .align(Alignment.BottomCenter)
                                     .padding(bottom = 12.dp),
                             ) {
-                                Text("♪music ", color = Color(0xFF1D1D1F), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                Text("radio", color = st.accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text("♪music ", color = Color(0xFF1D1D1F), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("radio", color = st.accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         Column(
@@ -312,13 +356,13 @@ fun RadioScreen(navController: NavController) {
                                 .fillMaxWidth()
                                 .background(
                                     Brush.verticalGradient(
-                                        colors = listOf(bottomScrim.copy(alpha = 0.85f), bottomScrim),
+                                        colors = listOf(bottomScrim.copy(alpha = 0.88f), bottomScrim),
                                     ),
                                 )
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                         ) {
                             Text(
-                                text = "LIVE · ${st.label.uppercase()}",
+                                text = st.schedule,
                                 color = Color.White.copy(alpha = 0.85f),
                                 fontFamily = SFProText,
                                 fontSize = 11.sp,
@@ -345,14 +389,14 @@ fun RadioScreen(navController: NavController) {
             }
         }
 
-        // Music That Never Stops — Authentic Concentric Ripple Ring Cards!
+        // Music That Never Stops — Concentric Ripple Ring Cards
         item {
             AppleSectionHeader(
                 title = "Music That Never Stops",
                 onSeeAllClick = { navController.navigate(Routes.Search.route) },
             )
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 items(concentricStations.size) { i ->
@@ -362,99 +406,270 @@ fun RadioScreen(navController: NavController) {
                         subtitle = "Radio Station",
                         baseColor = rs.baseColor,
                         ringColor = rs.ringColor,
-                        size = 168.dp,
+                        size = 166.dp,
                         onClick = { playStationQuery(rs.query, rs.title) },
                     )
                 }
             }
         }
 
-        // Subscribe to Play Episodes — Stacked 3-row horizontal pager (matches real Apple Music Radio!)
-        if (radioFeed.stations.isNotEmpty()) {
-            item {
-                AppleSectionHeader(
-                    title = "Subscribe to Play Episodes",
-                    onSeeAllClick = { refreshRadio(true) },
-                )
-                val columns = radioFeed.stations.chunked(3)
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                ) {
-                    items(columns.size) { colIdx ->
-                        val colItems = columns[colIdx]
-                        Column(
-                            modifier = Modifier.width(310.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            colItems.forEachIndexed { rowIdx, song ->
-                                val absIdx = colIdx * 3 + rowIdx
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
+        // Subscribe to Play Episodes — Stacked 3-row horizontal pager with E badges
+        item {
+            AppleSectionHeader(
+                title = "Subscribe to Play Episodes",
+                onSeeAllClick = { refreshRadio(true) },
+            )
+            val epColumns = featuredEpisodes.chunked(3)
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                items(epColumns.size) { colIdx ->
+                    val colItems = epColumns[colIdx]
+                    Column(
+                        modifier = Modifier.width(308.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        colItems.forEachIndexed { rowIdx, (showName, epTitle, descPair) ->
+                            val (desc, isExplicit) = descPair
+                            val absIdx = colIdx * 3 + rowIdx
+                            val liveTrack = radioFeed.stations.getOrNull(absIdx)
+                            val accentBg = when (absIdx % 6) {
+                                0 -> Color(0xFF1E1B4B)
+                                1 -> Color(0xFF0F766E)
+                                2 -> Color(0xFF9D174D)
+                                3 -> Color(0xFFB91C1C)
+                                4 -> Color(0xFF1D4ED8)
+                                else -> Color(0xFF16A34A)
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        if (liveTrack != null) {
                                             playerViewModel.updateQueue(radioFeed.stations)
                                             playerViewModel.playSongAt(radioFeed.stations, absIdx, context)
-                                        },
-                                ) {
+                                        } else {
+                                            playStationQuery(showName, showName)
+                                        }
+                                    },
+                            ) {
+                                if (liveTrack != null && liveTrack.coverUri.isNotBlank()) {
                                     GlideImage(
-                                        model = song.coverUri,
-                                        contentDescription = song.title,
+                                        model = liveTrack.coverUri,
+                                        contentDescription = showName,
                                         contentScale = ContentScale.Crop,
                                         loading = placeholder(R.drawable.placeholder),
                                         failure = placeholder(R.drawable.placeholder),
                                         modifier = Modifier
-                                            .size(64.dp)
+                                            .size(68.dp)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                                            .background(accentBg),
                                     )
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
+                                } else {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(68.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(accentBg),
+                                    ) {
                                         Text(
-                                            text = "${song.singer} Radio",
-                                            color = secondary,
-                                            fontFamily = SFProText,
-                                            fontSize = 12.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
+                                            text = showName.take(2).uppercase(),
+                                            color = Color.White,
+                                            fontFamily = SFProDisplay,
+                                            fontSize = 22.sp,
+                                            fontWeight = FontWeight.Black,
                                         )
+                                    }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = showName,
+                                        color = secondary,
+                                        fontFamily = SFProText,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = song.title,
+                                            text = epTitle,
                                             color = onBg,
                                             fontFamily = SFProDisplay,
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false),
                                         )
-                                        Text(
-                                            text = song.album.ifBlank { "Live Station Mix" },
-                                            color = secondary,
-                                            fontFamily = SFProText,
-                                            fontSize = 13.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
+                                        if (isExplicit) {
+                                            Spacer(Modifier.width(5.dp))
+                                            AppleExplicitBadge()
+                                        }
                                     }
-                                    Icon(
-                                        imageVector = Icons.Default.MoreVert,
-                                        contentDescription = "Options",
-                                        tint = secondary,
-                                        modifier = Modifier
-                                            .size(20.dp)
-                                            .clickable { menuSong = song },
+                                    Text(
+                                        text = desc,
+                                        color = secondary,
+                                        fontFamily = SFProText,
+                                        fontSize = 13.sp,
+                                        lineHeight = 16.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                if (rowIdx < colItems.lastIndex) {
-                                    HorizontalDivider(
-                                        color = dividerColor.copy(alpha = 0.45f),
-                                        thickness = 0.5.dp,
-                                        modifier = Modifier.padding(start = 76.dp),
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "Options",
+                                    tint = secondary,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clickable {
+                                            if (liveTrack != null) menuSong = liveTrack
+                                        },
+                                )
+                            }
+                            if (rowIdx < colItems.lastIndex) {
+                                HorizontalDivider(
+                                    color = dividerColor,
+                                    thickness = 0.6.dp,
+                                    modifier = Modifier.padding(start = 80.dp),
+                                )
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // Watch Interviews >
+        item {
+            AppleSectionHeader(
+                title = "Watch Interviews",
+                onSeeAllClick = { navController.navigate(categoryRoute("Music interview live", "Interviews")) },
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                items(radioInterviews.size) { i ->
+                    val (title, subtitle, colors) = radioInterviews[i]
+                    Column(
+                        modifier = Modifier
+                            .width(248.dp)
+                            .clickable { playStationQuery(title, title) },
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(142.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Brush.linearGradient(listOf(colors.first, colors.second))),
+                        ) {
+                            Text(
+                                text = "♪music",
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontFamily = SFProText,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(10.dp),
+                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.White.copy(alpha = 0.25f)),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = "Play interview",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            text = title,
+                            color = onBg,
+                            fontFamily = SFProText,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = subtitle,
+                            color = secondary,
+                            fontFamily = SFProText,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
+        // International Broadcasters >
+        item {
+            AppleSectionHeader(
+                title = "International Broadcasters",
+                onSeeAllClick = { navController.navigate(categoryRoute("International radio hits", "Broadcasters")) },
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(internationalBroadcasters.size) { i ->
+                    val (stationName, region, color) = internationalBroadcasters[i]
+                    Column(
+                        horizontalAlignment = Alignment.Start,
+                        modifier = Modifier
+                            .width(142.dp)
+                            .clickable { playStationQuery(stationName, stationName) },
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(142.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(color),
+                        ) {
+                            Text(
+                                text = stationName,
+                                color = Color.White,
+                                fontFamily = SFProDisplay,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Black,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = stationName,
+                            color = onBg,
+                            fontFamily = SFProText,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = region,
+                            color = secondary,
+                            fontFamily = SFProText,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -465,7 +680,7 @@ fun RadioScreen(navController: NavController) {
             item {
                 AppleSectionHeader(title = "Stations For You")
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     val picks = radioFeed.stations.drop(3)

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -180,20 +181,20 @@ fun MiniPlayer(navController: NavHostController) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .height(64.dp)
+            .padding(horizontal = 14.dp)
+            .height(62.dp)
             .shadow(
-                elevation = if (isDark) 0.dp else 14.dp,
-                shape = RoundedCornerShape(12.dp),
-                ambientColor = Color.Black.copy(alpha = 0.10f),
-                spotColor = Color.Black.copy(alpha = 0.14f),
+                elevation = if (isDark) 6.dp else 14.dp,
+                shape = RoundedCornerShape(16.dp),
+                ambientColor = Color.Black.copy(alpha = if (isDark) 0.42f else 0.10f),
+                spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.14f),
             )
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(miniBgBrush)
             .border(
-                width = 0.5.dp,
+                width = 0.6.dp,
                 color = borderColor,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
             )
             .clipToBounds(),
     ) {
@@ -202,7 +203,7 @@ fun MiniPlayer(navController: NavHostController) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(62.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -221,7 +222,7 @@ fun MiniPlayer(navController: NavHostController) {
                 GlideImage(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(10.dp)),
                     model = songCoverUri,
                     contentScale = ContentScale.Crop,
                     failure = placeholder(R.drawable.placeholder),
@@ -252,9 +253,41 @@ fun MiniPlayer(navController: NavHostController) {
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Circular `+` / check button (saves to Library / opens playlist picker)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(
+                            if (isLiked) AppPalette.copy(alpha = 0.14f)
+                            else primaryInk.copy(alpha = 0.08f)
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            if (currentTrack != null) {
+                                showSavedIn = true
+                            } else if (songId != 0) {
+                                if (isLiked) removeLikedSongId(context, songId.toString())
+                                else addLikedSongId(context, songId.toString())
+                                isLiked = isSongLiked(context, songId.toString())
+                                miniPlayerViewModel.updateLikeState(!likeState)
+                            }
+                        },
+                ) {
+                    Icon(
+                        imageVector = if (isLiked) Icons.Default.CheckCircle else Icons.Default.Add,
+                        contentDescription = if (isLiked) "In Library" else "Add to Library",
+                        tint = if (isLiked) AppPalette else primaryInk,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+
                 Icon(
                     painter = painterResource(
                         id = if (songPlayingState) R.drawable.ic_playing else R.drawable.play_svgrepo_com
@@ -262,7 +295,7 @@ fun MiniPlayer(navController: NavHostController) {
                     contentDescription = if (songPlayingState) "Pause" else "Play",
                     tint = primaryInk,
                     modifier = Modifier
-                        .size(26.dp)
+                        .size(24.dp)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -298,7 +331,7 @@ fun MiniPlayer(navController: NavHostController) {
                     contentDescription = "Next",
                     tint = primaryInk.copy(alpha = 0.9f),
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(22.dp)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

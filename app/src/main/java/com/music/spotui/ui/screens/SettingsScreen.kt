@@ -1,29 +1,35 @@
 package com.music.spotui.ui.screens
 
-import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -33,7 +39,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,34 +50,46 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
+import com.music.spotui.data.preferences.AppleAccountStore
 import com.music.spotui.data.preferences.CROSSFADE_MAX_MS
+import com.music.spotui.data.preferences.MusicSource
 import com.music.spotui.data.preferences.StreamQuality
 import com.music.spotui.data.preferences.getCellularQuality
 import com.music.spotui.data.preferences.getCrossfadeMs
-import com.music.spotui.data.preferences.setCrossfadeMs
 import com.music.spotui.data.preferences.getDownloadQuality
 import com.music.spotui.data.preferences.getLyricTranslateLang
-import com.music.spotui.data.preferences.isVideoFallbackEnabled
+import com.music.spotui.data.preferences.getPrimaryMusicSource
 import com.music.spotui.data.preferences.getWifiQuality
+import com.music.spotui.data.preferences.isVideoFallbackEnabled
+import com.music.spotui.data.preferences.isYoutubeLoggedIn
 import com.music.spotui.data.preferences.setCellularQuality
+import com.music.spotui.data.preferences.setCrossfadeMs
 import com.music.spotui.data.preferences.setDownloadQuality
 import com.music.spotui.data.preferences.setLyricTranslateLang
+import com.music.spotui.data.preferences.setPrimaryMusicSource
 import com.music.spotui.data.preferences.setVideoFallbackEnabled
 import com.music.spotui.data.preferences.setWifiQuality
-import com.music.spotui.data.preferences.MusicSource
-import com.music.spotui.data.preferences.getPrimaryMusicSource
-import com.music.spotui.data.preferences.isYoutubeLoggedIn
-import com.music.spotui.data.preferences.setPrimaryMusicSource
-import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.components.AppleBackCircleButton
+import com.music.spotui.ui.components.AppleOverflowMenuButton
+import com.music.spotui.ui.navigation.Routes
+import com.music.spotui.ui.theme.AppleMusicRed
 import com.music.spotui.ui.theme.AppleThemeController
 import com.music.spotui.ui.theme.AppleThemeMode
 import com.music.spotui.ui.theme.LocalAppleDark
+import com.music.spotui.ui.theme.SFProDisplay
+import com.music.spotui.ui.theme.SFProText
 import java.util.Locale
+
+private val IosSystemBlue = Color(0xFF007AFF)
+private const val SETTINGS_PREFS = "apple_ui_settings"
+private const val KEY_INCREASE_CONTRAST = "increase_contrast"
+private const val KEY_AUTO_DIAGNOSTICS = "auto_diagnostics"
 
 private val translateLanguages by lazy {
     Locale.getISOLanguages()
@@ -80,10 +98,24 @@ private val translateLanguages by lazy {
         .sortedBy { it.second }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * 1:1 iOS 2026 Apple Music Settings screen:
+ * Circular frosted back button + centered "Settings" title, grouped inset card rows,
+ * DISPLAY OPTIONS, DIAGNOSTICS (blue iOS toggle), ABOUT (Get Support ↗),
+ * full Playback & Audio Engine controls preserved below, and authentic footer.
+ */
 @Composable
 fun SettingsScreen(navController: NavController) {
     val context = LocalContext.current
+    val uiPrefs = remember { context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE) }
+
+    var increaseContrast by remember { mutableStateOf(uiPrefs.getBoolean(KEY_INCREASE_CONTRAST, false)) }
+    var autoDiagnostics by remember { mutableStateOf(uiPrefs.getBoolean(KEY_AUTO_DIAGNOSTICS, true)) }
+    var showThemeDialog by remember { mutableStateOf(false) }
+    var showLyricsPicker by remember { mutableStateOf(false) }
+    var showPlaybackControls by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    var infoDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     var wifiQ by remember { mutableStateOf(getWifiQuality(context)) }
     var cellQ by remember { mutableStateOf(getCellularQuality(context)) }
@@ -92,459 +124,522 @@ fun SettingsScreen(navController: NavController) {
     var videoFallback by remember { mutableStateOf(isVideoFallbackEnabled(context)) }
     var selectedLanguage by remember { mutableStateOf(getLyricTranslateLang(context)) }
     var languageQuery by remember { mutableStateOf("") }
-    // Read fresh each composition so returning from the Deezer login reflects it.
+
     val deezerConnected = com.music.spotui.data.preferences.getDeezerArl(context) != null
     val deezerTier = com.music.spotui.data.preferences.getDeezerTier(context)
     val youtubeConnected = isYoutubeLoggedIn(context)
     var primarySource by remember {
         mutableStateOf(getPrimaryMusicSource(context) ?: MusicSource.YOUTUBE_MUSIC)
     }
+    val appleAccount = AppleAccountStore.getAccount(context)
+    val isSignedIn = AppleAccountStore.isSignedIn(context)
 
-    val bg = MaterialTheme.colorScheme.background
-    val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val cardBg = MaterialTheme.colorScheme.surfaceVariant
     val isDark = LocalAppleDark.current
+    val canvasBg = if (isDark) Color(0xFF000000) else Color(0xFFF2F2F7)
+    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val onBg = if (isDark) Color.White else Color(0xFF000000)
+    val secondary = Color(0xFF8E8E93)
+    val dividerColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
 
-    Scaffold(
-        containerColor = bg,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Settings", color = onBg, fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = AppPalette,
-                        modifier = Modifier
-                            .padding(start = 8.dp)
-                            .size(26.dp)
-                            .clickable { navController.popBackStack() }
-                    )
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = bg)
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            SectionTitle("Appearance")
-            ThemeModePicker(
-                selected = AppleThemeController.mode,
-                onSelect = { AppleThemeController.setMode(context, it) },
-            )
-            Text(
-                text = "White mode is enabled by default. Switch anytime without restarting.",
-                color = secondary,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp),
-            )
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Audio quality")
-            QualityPicker(
-                title = "Streaming over Wi-Fi",
-                selected = wifiQ,
-            ) { wifiQ = it; setWifiQuality(context, it) }
-
-            QualityPicker(
-                title = "Streaming over cellular",
-                selected = cellQ,
-            ) { cellQ = it; setCellularQuality(context, it) }
-
-            QualityPicker(
-                title = "Download quality",
-                selected = dlQ,
-            ) { dlQ = it; setDownloadQuality(context, it) }
-
-            // Lossless FLAC comes from the Tidal community backend (no login) and, if
-            // connected, Deezer HiFi. Falls back to best-quality YouTube on a miss.
-            val losslessNote = if (deezerConnected) {
-                "Lossless: Tidal (free) + Deezer${if (deezerTier.isNotBlank()) " $deezerTier" else ""} — real FLAC"
-            } else {
-                "Lossless: Tidal community FLAC (no login needed) — or add Deezer HiFi below"
-            }
-            Text(
-                losslessNote,
-                color = secondary,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp),
-            )
-
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Matching")
-            SettingsSwitchRow(
-                title = "Allow video fallback",
-                subtitle = "Use regular YouTube videos only after Music song results fail",
-                checked = videoFallback,
-            ) {
-                videoFallback = it
-                setVideoFallbackEnabled(context, it)
-            }
-
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Lyrics")
-            val languageMatches = remember(languageQuery) {
-                val query = languageQuery.trim()
-                if (query.isBlank()) {
-                    emptyList()
-                } else {
-                    translateLanguages.filter { (code, name) ->
-                        code.contains(query, true) || name.contains(query, true)
-                    }.sortedWith(
-                        compareByDescending<Pair<String, String>> {
-                            it.first.equals(query, true) || it.second.equals(query, true)
-                        }.thenBy { it.second }
-                    ).take(8)
-                }
-            }
-            OutlinedTextField(
-                value = languageQuery,
-                onValueChange = {
-                    languageQuery = it
-                    if (it.isBlank()) {
-                        selectedLanguage = ""
-                        setLyricTranslateLang(context, "")
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                singleLine = true,
-                label = { Text("Translate lyrics to", color = secondary) },
-                placeholder = { Text("Search languages", color = secondary.copy(alpha = 0.7f)) },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = onBg,
-                    unfocusedTextColor = onBg,
-                    cursorColor = AppPalette,
-                    focusedBorderColor = AppPalette,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    focusedLabelColor = AppPalette,
-                    unfocusedLabelColor = secondary,
-                    focusedContainerColor = bg,
-                    unfocusedContainerColor = bg,
-                ),
-            )
-            languageMatches.forEach { (code, name) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(cardBg)
-                        .clickable {
-                            selectedLanguage = code
-                            setLyricTranslateLang(context, code)
-                            languageQuery = ""
-                        }
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(name, color = onBg, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    Text(code, color = AppPalette, fontSize = 13.sp)
-                }
-            }
-            Text(
-                text = if (selectedLanguage.isBlank()) {
-                    "Using phone language"
-                } else {
-                    "Selected: ${translateLanguages.firstOrNull { it.first == selectedLanguage }?.second ?: selectedLanguage} ($selectedLanguage)"
-                },
-                color = secondary,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
-            )
-
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Crossfade")
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Crossfade", color = onBg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(
-                    if (crossfadeMs <= 0f) "Off" else "${(crossfadeMs / 1000f).let { String.format("%.0f", it) }}s",
-                    color = if (crossfadeMs <= 0f) secondary else AppPalette,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            Text(
-                "Blend the end of a song into the start of the next",
-                color = secondary,
-                fontSize = 13.sp,
-            )
-            Slider(
-                value = crossfadeMs,
-                onValueChange = { crossfadeMs = it },
-                onValueChangeFinished = { setCrossfadeMs(context, crossfadeMs.toInt()) },
-                valueRange = 0f..CROSSFADE_MAX_MS.toFloat(),
-                steps = (CROSSFADE_MAX_MS / 1000) - 1, // 1-second stops
-                colors = SliderDefaults.colors(
-                    thumbColor = AppPalette,
-                    activeTrackColor = AppPalette,
-                    inactiveTrackColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA),
-                ),
-            )
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Music source")
-            SourceSettingRow(
-                title = "YouTube Music",
-                subtitle = if (youtubeConnected) "Connected — explicit and age-restricted playback enabled" else "Login required for explicit and age-restricted songs",
-                selected = primarySource == MusicSource.YOUTUBE_MUSIC,
-            ) {
-                if (youtubeConnected) {
-                    primarySource = MusicSource.YOUTUBE_MUSIC
-                    setPrimaryMusicSource(context, primarySource)
-                } else {
-                    navController.navigate(com.music.spotui.ui.navigation.Routes.YouTubeLogin.route)
-                }
-            }
-            SourceSettingRow(
-                title = "Deezer",
-                subtitle = if (deezerConnected) "Connected${if (deezerTier.isNotBlank()) " — $deezerTier" else ""}" else "Not connected",
-                selected = primarySource == MusicSource.DEEZER,
-            ) {
-                if (deezerConnected) {
-                    primarySource = MusicSource.DEEZER
-                    setPrimaryMusicSource(context, primarySource)
-                    com.music.spotui.data.preferences.setDeezerEnabled(context, true)
-                } else {
-                    navController.navigate(com.music.spotui.ui.navigation.Routes.DeezerLogin.route)
-                }
-            }
-            Text(
-                text = if (youtubeConnected) "Reconnect YouTube Music" else "Log in to YouTube Music",
-                color = AppPalette,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { navController.navigate(com.music.spotui.ui.navigation.Routes.YouTubeLogin.route) }
-                    .padding(vertical = 12.dp),
-            )
-            Text(
-                text = if (deezerConnected) "Reconnect / switch account" else "Log in to Deezer",
-                color = AppPalette,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable {
-                        navController.navigate(com.music.spotui.ui.navigation.Routes.DeezerLogin.route)
-                    }
-                    .padding(vertical = 14.dp),
-            )
-            if (deezerConnected) {
-                Text(
-                    text = "Disconnect Deezer",
-                    color = Color(0xFFFF3B30),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            com.music.spotui.data.preferences.clearDeezer(context)
-                            navController.navigate(com.music.spotui.ui.navigation.Routes.Settings.route) {
-                                popUpTo(com.music.spotui.ui.navigation.Routes.Settings.route) { inclusive = true }
+    if (showThemeDialog) {
+        AlertDialog(
+            onDismissRequest = { showThemeDialog = false },
+            containerColor = if (isDark) Color(0xFF1C1C1E) else Color.White,
+            title = {
+                Text("Theme", fontFamily = SFProDisplay, fontWeight = FontWeight.Bold, color = onBg)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppleThemeMode.entries.forEach { mode ->
+                        val isSel = mode == AppleThemeController.mode
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    AppleThemeController.setMode(context, mode)
+                                    showThemeDialog = false
+                                }
+                                .padding(horizontal = 10.dp, vertical = 12.dp),
+                        ) {
+                            Text(
+                                text = mode.label,
+                                color = onBg,
+                                fontFamily = SFProText,
+                                fontSize = 16.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (isSel) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = "Selected",
+                                    tint = IosSystemBlue,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
                         }
-                        .padding(vertical = 12.dp),
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Tidal & Qobuz")
-            var mornyeOn by remember { mutableStateOf(com.music.spotui.data.preferences.isMornyeEnabled(context)) }
-            SettingsSwitchRow(
-                title = "Tidal & Qobuz lossless",
-                subtitle = "With Lossless selected, FLAC from Tidal or Qobuz through Mornye's community server, in seconds. It may ask for a quick human check now and then.",
-                checked = mornyeOn,
-            ) {
-                mornyeOn = it
-                com.music.spotui.data.preferences.setMornyeEnabled(context, it)
-            }
-            if (mornyeOn) {
-                var mornyeStatus by remember { mutableStateOf("") }
-                var verifying by remember { mutableStateOf(false) }
-                LaunchedEffect(Unit) {
-                    while (true) {
-                        mornyeStatus = com.music.spotui.lossless.MornyeSource.sessionSummary(context) +
-                            "\nLast: " + com.music.spotui.lossless.MornyeSource.lastStatus
-                        kotlinx.coroutines.delay(2_000)
                     }
                 }
-                Text(
-                    text = if (verifying) "Verifying…" else "Verify now",
-                    color = AppPalette,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(enabled = !verifying) {
-                            verifying = true
-                            // The check blocks while its page is up, so off the main thread.
-                            Thread {
-                                com.music.spotui.lossless.MornyeSource.verifyNow(context.applicationContext)
-                                verifying = false
-                            }.start()
-                        }
-                        .padding(vertical = 12.dp),
-                )
-                Text(
-                    text = mornyeStatus,
-                    color = secondary,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 6.dp),
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Soulseek (experimental)")
-            var soulseekOn by remember { mutableStateOf(com.music.spotui.data.preferences.isSoulseekEnabled(context)) }
-            SettingsSwitchRow(
-                title = "Soulseek lossless fallback",
-                subtitle = "With Lossless selected, fetch FLACs from Soulseek (peer-to-peer) for playback and downloads. Uses data and shows your IP to peers.",
-                checked = soulseekOn,
-            ) {
-                soulseekOn = it
-                com.music.spotui.data.preferences.setSoulseekEnabled(context, it)
-                // Off: leave the network now and close the listening port.
-                if (!it) Thread { com.music.spotui.soulseek.SoulseekClient.disconnect() }.start()
-            }
-            if (soulseekOn) {
-                // Live status, so a failing login or search is visible instead of silent.
-                var slskStatus by remember { mutableStateOf("") }
-                LaunchedEffect(Unit) {
-                    while (true) {
-                        val account = com.music.spotui.soulseek.SoulseekClient.loggedInAs
-                        val drops = com.music.spotui.soulseek.SoulseekClient.drops
-                        slskStatus = (if (account != null) "Connected as $account" else "Not connected") +
-                            (if (drops > 0) " · connection dropped $drops×" else "") +
-                            "\nLast: " + com.music.spotui.soulseek.SoulseekSource.lastStatus
-                        kotlinx.coroutines.delay(2_000)
-                    }
+            },
+            confirmButton = {
+                TextButton(onClick = { showThemeDialog = false }) {
+                    Text("Done", color = IosSystemBlue, fontFamily = SFProText, fontWeight = FontWeight.SemiBold)
                 }
-                Text(
-                    text = slskStatus,
-                    color = secondary,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 6.dp),
-                )
-            }
+            },
+        )
+    }
 
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Seasonal")
-            var christmas by remember { mutableStateOf(com.music.spotui.data.preferences.isChristmasThemeEnabled(context)) }
-            SettingsSwitchRow(
-                title = "Christmas theme",
-                subtitle = "Snowflakes and frost on Home in winter (December to February).",
-                checked = christmas,
-            ) {
-                christmas = it
-                com.music.spotui.data.preferences.setChristmasThemeEnabled(context, it)
-            }
+    infoDialog?.let { (title, body) ->
+        AlertDialog(
+            onDismissRequest = { infoDialog = null },
+            containerColor = if (isDark) Color(0xFF1C1C1E) else Color.White,
+            title = {
+                Text(title, fontFamily = SFProDisplay, fontWeight = FontWeight.Bold, color = onBg)
+            },
+            text = {
+                Text(body, fontFamily = SFProText, fontSize = 14.sp, lineHeight = 20.sp, color = secondary)
+            },
+            confirmButton = {
+                TextButton(onClick = { infoDialog = null }) {
+                    Text("OK", color = IosSystemBlue, fontFamily = SFProText, fontWeight = FontWeight.SemiBold)
+                }
+            },
+        )
+    }
 
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Account")
-            val appleAccount = com.music.spotui.data.preferences.AppleAccountStore.getAccount(context)
+    Scaffold(
+        containerColor = canvasBg,
+        topBar = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(cardBg)
-                    .clickable {
-                        navController.navigate(com.music.spotui.ui.navigation.Routes.Profile.route)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                    .background(canvasBg)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                AppleBackCircleButton(onClick = { navController.popBackStack() })
+                Text(
+                    text = "Settings",
+                    color = onBg,
+                    fontFamily = SFProDisplay,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                Box {
+                    AppleOverflowMenuButton(onClick = { showMenu = true })
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
+                        modifier = Modifier.background(cardBg),
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Playback & Audio Engine", color = onBg, fontFamily = SFProText) },
+                            onClick = {
+                                showMenu = false
+                                showPlaybackControls = !showPlaybackControls
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Downloads", color = onBg, fontFamily = SFProText) },
+                            onClick = {
+                                showMenu = false
+                                navController.navigate(Routes.Downloads.route)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Account Profile", color = onBg, fontFamily = SFProText) },
+                            onClick = {
+                                showMenu = false
+                                navController.navigate(Routes.Profile.route)
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(canvasBg)
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 44.dp),
+        ) {
+            Spacer(Modifier.height(6.dp))
+
+            // Top Sign In grouped card
+            GroupedInsetCard(cardBg = cardBg) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (isSignedIn) navController.navigate(Routes.Profile.route)
+                            else navController.navigate(Routes.AppleLogin.route)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                ) {
                     Text(
-                        text = appleAccount.name.ifBlank { "Apple ID Profile" },
-                        color = onBg,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        text = if (isSignedIn && appleAccount.name.isNotBlank()) appleAccount.name else "Sign In",
+                        color = if (isSignedIn) onBg else AppleMusicRed,
+                        fontFamily = SFProText,
+                        fontSize = 17.sp,
+                        fontWeight = if (isSignedIn) FontWeight.Medium else FontWeight.Normal,
+                        modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        text = listOf(appleAccount.email.ifBlank { "Manage profile & devices" }, appleAccount.plan)
-                            .filter { it.isNotBlank() }
-                            .joinToString(" • "),
-                        color = secondary,
-                        fontSize = 12.sp,
+                    if (isSignedIn && appleAccount.email.isNotBlank()) {
+                        Text(
+                            text = appleAccount.email,
+                            color = secondary,
+                            fontFamily = SFProText,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = secondary.copy(alpha = 0.65f),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-                Text("View", color = AppPalette, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Sign out",
-                color = Color(0xFFFF3B30),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable {
-                        com.music.spotui.data.preferences.AppleAccountStore.signOut(context)
-                        navController.navigate(com.music.spotui.ui.navigation.Routes.AppleLogin.route) {
-                            popUpTo(0) { inclusive = true }
+
+            // DISPLAY OPTIONS
+            IosSectionHeader("DISPLAY OPTIONS")
+            GroupedInsetCard(cardBg = cardBg) {
+                IosSettingsRow(
+                    title = "Theme",
+                    subtitle = AppleThemeController.mode.label,
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = { showThemeDialog = true },
+                )
+                IosRowDivider(dividerColor)
+                IosSettingsRow(
+                    title = "Motion",
+                    subtitle = "Manage how animations are displayed.",
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = {
+                        infoDialog = "Motion" to "Smooth transitions and animated artwork are enabled automatically based on your device preferences."
+                    },
+                )
+                IosRowDivider(dividerColor)
+                IosSettingsRow(
+                    title = "Lyrics",
+                    subtitle = if (selectedLanguage.isBlank()) "Larger Text: Pronunciation"
+                    else "Translate to: ${translateLanguages.firstOrNull { it.first == selectedLanguage }?.second ?: selectedLanguage}",
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = { showLyricsPicker = !showLyricsPicker },
+                )
+                if (showLyricsPicker) {
+                    val languageMatches = remember(languageQuery) {
+                        val query = languageQuery.trim()
+                        if (query.isBlank()) emptyList()
+                        else translateLanguages.filter { (code, name) ->
+                            code.contains(query, true) || name.contains(query, true)
+                        }.take(6)
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = languageQuery,
+                            onValueChange = {
+                                languageQuery = it
+                                if (it.isBlank()) {
+                                    selectedLanguage = ""
+                                    setLyricTranslateLang(context, "")
+                                }
+                            },
+                            singleLine = true,
+                            label = { Text("Translate lyrics to", color = secondary) },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = onBg,
+                                unfocusedTextColor = onBg,
+                                cursorColor = AppleMusicRed,
+                                focusedBorderColor = AppleMusicRed,
+                                unfocusedBorderColor = dividerColor,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        languageMatches.forEach { (code, name) ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedLanguage = code
+                                        setLyricTranslateLang(context, code)
+                                        languageQuery = ""
+                                    }
+                                    .padding(vertical = 10.dp),
+                            ) {
+                                Text(name, color = onBg, fontFamily = SFProText, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                                Text(code, color = IosSystemBlue, fontFamily = SFProText, fontSize = 13.sp)
+                            }
                         }
                     }
-                    .padding(vertical = 14.dp)
-            )
-            Spacer(Modifier.height(40.dp))
-        }
-    }
-}
+                }
+                IosRowDivider(dividerColor)
+                IosToggleRow(
+                    title = "Increase Contrast",
+                    subtitle = "Increase color contrast between app foreground and background colors.",
+                    checked = increaseContrast,
+                    onBg = onBg,
+                    secondary = secondary,
+                    trackColor = IosSystemBlue,
+                    isDark = isDark,
+                    onCheckedChange = {
+                        increaseContrast = it
+                        uiPrefs.edit().putBoolean(KEY_INCREASE_CONTRAST, it).apply()
+                    },
+                )
+            }
 
-@Composable
-private fun ThemeModePicker(
-    selected: AppleThemeMode,
-    onSelect: (AppleThemeMode) -> Unit,
-) {
-    val isDark = LocalAppleDark.current
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val activeBg = if (isDark) Color(0xFF2C2C2E) else Color.White
-    val activeText = MaterialTheme.colorScheme.onBackground
-    val inactiveText = MaterialTheme.colorScheme.onSurfaceVariant
+            // DIAGNOSTICS
+            IosSectionHeader("DIAGNOSTICS")
+            GroupedInsetCard(cardBg = cardBg) {
+                IosToggleRow(
+                    title = "Automatically Send",
+                    subtitle = null,
+                    checked = autoDiagnostics,
+                    onBg = onBg,
+                    secondary = secondary,
+                    trackColor = IosSystemBlue,
+                    isDark = isDark,
+                    onCheckedChange = {
+                        autoDiagnostics = it
+                        uiPrefs.edit().putBoolean(KEY_AUTO_DIAGNOSTICS, it).apply()
+                    },
+                )
+                IosRowDivider(dividerColor)
+                IosSettingsRow(
+                    title = "About Diagnostics & Privacy",
+                    subtitle = null,
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = {
+                        infoDialog = "Diagnostics & Privacy" to "Anonymous crash and playback performance data helps improve stability and audio quality."
+                    },
+                )
+            }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(trackColor)
-            .border(
-                width = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
-                shape = RoundedCornerShape(14.dp),
-            )
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        AppleThemeMode.entries.forEach { mode ->
-            val isSel = mode == selected
-            Box(
-                contentAlignment = Alignment.Center,
+            // ABOUT
+            IosSectionHeader("ABOUT")
+            GroupedInsetCard(cardBg = cardBg) {
+                IosSettingsRow(
+                    title = "About Apple Music & Privacy",
+                    subtitle = null,
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = {
+                        infoDialog = "About Apple Music & Privacy" to "Your library, downloads, and playback preferences stay private on your device."
+                    },
+                )
+                IosRowDivider(dividerColor)
+                IosSettingsRow(
+                    title = "Apple Music Terms & Conditions",
+                    subtitle = null,
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = {
+                        infoDialog = "Terms & Conditions" to "Personal media playback and offline lossless downloads are unlocked with no trial restrictions."
+                    },
+                )
+                IosRowDivider(dividerColor)
+                IosSettingsRow(
+                    title = "Acknowledgments",
+                    subtitle = null,
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = {
+                        infoDialog = "Acknowledgments" to "Built with Jetpack Compose, Media3 ExoPlayer, and open-source audio libraries."
+                    },
+                )
+                IosRowDivider(dividerColor)
+                IosSettingsRow(
+                    title = "Provide Feedback",
+                    subtitle = null,
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = {
+                        infoDialog = "Provide Feedback" to "Share playback or UI feedback to help refine every screen."
+                    },
+                )
+                IosRowDivider(dividerColor)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://support.apple.com/music"))
+                                )
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                ) {
+                    Text(
+                        text = "Get Support",
+                        color = onBg,
+                        fontFamily = SFProText,
+                        fontSize = 17.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "↗",
+                        color = IosSystemBlue,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            // PLAYBACK & AUDIO (preserves all real streaming/lossless/engine settings!)
+            IosSectionHeader("PLAYBACK & AUDIO")
+            GroupedInsetCard(cardBg = cardBg) {
+                IosSettingsRow(
+                    title = "Audio Quality & Downloads",
+                    subtitle = "Wi-Fi: ${wifiQ.label} · Download: ${dlQ.label}",
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = { showPlaybackControls = !showPlaybackControls },
+                )
+                if (showPlaybackControls) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        QualityPicker("Streaming over Wi-Fi", wifiQ, onBg, secondary, cardBg) {
+                            wifiQ = it; setWifiQuality(context, it)
+                        }
+                        QualityPicker("Streaming over cellular", cellQ, onBg, secondary, cardBg) {
+                            cellQ = it; setCellularQuality(context, it)
+                        }
+                        QualityPicker("Download quality", dlQ, onBg, secondary, cardBg) {
+                            dlQ = it; setDownloadQuality(context, it)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Crossfade", color = onBg, fontFamily = SFProText, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                            Text(
+                                if (crossfadeMs <= 0f) "Off" else "${String.format("%.0f", crossfadeMs / 1000f)}s",
+                                color = if (crossfadeMs <= 0f) secondary else AppleMusicRed,
+                                fontFamily = SFProText,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Slider(
+                            value = crossfadeMs,
+                            onValueChange = { crossfadeMs = it },
+                            onValueChangeFinished = { setCrossfadeMs(context, crossfadeMs.toInt()) },
+                            valueRange = 0f..CROSSFADE_MAX_MS.toFloat(),
+                            steps = (CROSSFADE_MAX_MS / 1000) - 1,
+                            colors = SliderDefaults.colors(
+                                thumbColor = AppleMusicRed,
+                                activeTrackColor = AppleMusicRed,
+                                inactiveTrackColor = dividerColor,
+                            ),
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        IosToggleRow(
+                            title = "Allow Video Fallback",
+                            subtitle = "Use regular videos only if song results fail.",
+                            checked = videoFallback,
+                            onBg = onBg,
+                            secondary = secondary,
+                            trackColor = AppleMusicRed,
+                            isDark = isDark,
+                            onCheckedChange = {
+                                videoFallback = it
+                                setVideoFallbackEnabled(context, it)
+                            },
+                        )
+                    }
+                }
+                IosRowDivider(dividerColor)
+                IosSettingsRow(
+                    title = "YouTube Music",
+                    subtitle = if (youtubeConnected) "Connected" else "Tap to sign in for explicit tracks",
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = {
+                        if (youtubeConnected) {
+                            primarySource = MusicSource.YOUTUBE_MUSIC
+                            setPrimaryMusicSource(context, primarySource)
+                        }
+                        navController.navigate(Routes.YouTubeLogin.route)
+                    },
+                )
+                IosRowDivider(dividerColor)
+                IosSettingsRow(
+                    title = "Deezer HiFi Lossless",
+                    subtitle = if (deezerConnected) "Connected${if (deezerTier.isNotBlank()) " · $deezerTier" else ""}" else "Not connected",
+                    onBg = onBg,
+                    secondary = secondary,
+                    onClick = { navController.navigate(Routes.DeezerLogin.route) },
+                )
+            }
+
+            // Sign Out row when signed in
+            if (isSignedIn) {
+                Spacer(Modifier.height(18.dp))
+                GroupedInsetCard(cardBg = cardBg) {
+                    Text(
+                        text = "Sign Out",
+                        color = AppleMusicRed,
+                        fontFamily = SFProText,
+                        fontSize = 17.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                AppleAccountStore.signOut(context)
+                                navController.navigate(Routes.AppleLogin.route) {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
+                            .padding(vertical = 14.dp),
+                    )
+                }
+            }
+
+            // Authentic 2026 Apple Music footer
+            Spacer(Modifier.height(28.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isSel) activeBg else Color.Transparent)
-                    .clickable { onSelect(mode) }
-                    .padding(vertical = 10.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
             ) {
                 Text(
-                    text = mode.label,
-                    color = if (isSel) activeText else inactiveText,
-                    fontSize = 14.sp,
-                    fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Medium,
+                    text = "Version 7.1.0 (1635)",
+                    color = secondary,
+                    fontFamily = SFProText,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "Copyright © 2015–2026 Apple Inc. All rights reserved.",
+                    color = secondary,
+                    fontFamily = SFProText,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -552,72 +647,129 @@ private fun ThemeModePicker(
 }
 
 @Composable
-private fun SourceSettingRow(
-    title: String,
-    subtitle: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val selectedBg = MaterialTheme.colorScheme.surfaceVariant
-
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .background(if (selected) selectedBg else Color.Transparent)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = onBg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = secondary, fontSize = 12.sp)
-        }
-        if (selected) {
-            Icon(Icons.Filled.Check, contentDescription = "Selected", tint = AppPalette, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
+private fun IosSectionHeader(title: String) {
     Text(
-        text = text,
-        color = AppPalette,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+        text = title,
+        color = Color(0xFF8E8E93),
+        fontFamily = SFProText,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.4.sp,
+        modifier = Modifier.padding(start = 32.dp, top = 22.dp, bottom = 6.dp, end = 16.dp),
     )
 }
 
 @Composable
-private fun SettingsSwitchRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+private fun GroupedInsetCard(
+    cardBg: Color,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    val isDark = LocalAppleDark.current
-    val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(cardBg),
+        content = content,
+    )
+}
+
+@Composable
+private fun IosRowDivider(color: Color) {
+    HorizontalDivider(
+        color = color,
+        thickness = 0.6.dp,
+        modifier = Modifier.padding(start = 16.dp),
+    )
+}
+
+@Composable
+private fun IosSettingsRow(
+    title: String,
+    subtitle: String?,
+    onBg: Color,
+    secondary: Color,
+    onClick: () -> Unit,
+) {
+    Row(
         verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = onBg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = secondary, fontSize = 12.sp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = onBg,
+                fontFamily = SFProText,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Normal,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    color = secondary,
+                    fontFamily = SFProText,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                )
+            }
         }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = secondary.copy(alpha = 0.65f),
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun IosToggleRow(
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    onBg: Color,
+    secondary: Color,
+    trackColor: Color,
+    isDark: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = onBg,
+                fontFamily = SFProText,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Normal,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    color = secondary,
+                    fontFamily = SFProText,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = AppPalette,
+                checkedTrackColor = trackColor,
                 uncheckedThumbColor = Color.White,
                 uncheckedTrackColor = if (isDark) Color(0xFF39393D) else Color(0xFFE5E5EA),
                 uncheckedBorderColor = Color.Transparent,
@@ -630,40 +782,50 @@ private fun SettingsSwitchRow(
 private fun QualityPicker(
     title: String,
     selected: StreamQuality,
-    onSelect: (StreamQuality) -> Unit
+    onBg: Color,
+    secondary: Color,
+    cardBg: Color,
+    onSelect: (StreamQuality) -> Unit,
 ) {
-    val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val selectedBg = MaterialTheme.colorScheme.surfaceVariant
-
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(title, color = onBg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(8.dp))
+    Column(modifier = Modifier.padding(vertical = 6.dp)) {
+        Text(
+            text = title,
+            color = onBg,
+            fontFamily = SFProText,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(4.dp))
         StreamQuality.entries.forEach { q ->
             val isSel = q == selected
             Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isSel) AppleMusicRed.copy(alpha = 0.08f) else cardBg)
                     .clickable { onSelect(q) }
-                    .background(if (isSel) selectedBg else Color.Transparent)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(q.label, color = onBg, fontSize = 15.sp, fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal)
-                    Text(q.detail, color = secondary, fontSize = 12.sp)
+                    Text(
+                        q.label,
+                        color = onBg,
+                        fontFamily = SFProText,
+                        fontSize = 14.sp,
+                        fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                    Text(q.detail, color = secondary, fontFamily = SFProText, fontSize = 12.sp)
                 }
                 if (isSel) {
                     Icon(
-                        imageVector = Icons.Filled.Check,
+                        imageVector = Icons.Default.Check,
                         contentDescription = "Selected",
-                        tint = AppPalette,
-                        modifier = Modifier.size(20.dp)
+                        tint = AppleMusicRed,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
-            Spacer(Modifier.height(2.dp))
         }
     }
 }

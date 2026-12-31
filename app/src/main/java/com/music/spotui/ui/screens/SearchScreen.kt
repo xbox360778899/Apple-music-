@@ -79,8 +79,16 @@ import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.navigation.artistRoute
 import com.music.spotui.ui.navigation.categoryRoute
 import com.music.spotui.ui.navigation.showRoute
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.music.spotui.ui.components.AppleDownloadButton
+import com.music.spotui.ui.components.AppleOverflowMenuButton
 import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.AppleMusicRed
+import com.music.spotui.ui.theme.LocalAppleDark
+import com.music.spotui.ui.theme.SFProDisplay
+import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.SearchViewModel
 
 
@@ -517,22 +525,28 @@ fun SearchSongRow(
             }
         }
 
-        Icon(
-            modifier = Modifier
-                .size(22.dp)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    if (isLiked) removeLikedSongId(context, song.id.toString())
-                    else addLikedSongId(context, song.id.toString())
-                    isLiked = isSongLiked(context, song.id.toString())
-                    searchViewModel.updateLikeState(!searchViewModel.likeState.value)
-                },
-            imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-            tint = if (isLiked) AppPalette else MaterialTheme.colorScheme.onSurfaceVariant,
-            contentDescription = if (isLiked) "Unlike" else "Like",
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AppleDownloadButton(song = song, context = context, size = 24.dp)
+            Icon(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        if (isLiked) removeLikedSongId(context, song.id.toString())
+                        else addLikedSongId(context, song.id.toString())
+                        isLiked = isSongLiked(context, song.id.toString())
+                        searchViewModel.updateLikeState(!searchViewModel.likeState.value)
+                    },
+                imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                tint = if (isLiked) AppPalette else MaterialTheme.colorScheme.onSurfaceVariant,
+                contentDescription = if (isLiked) "Unlike" else "Like",
+            )
+        }
     }
 }
 
@@ -643,26 +657,36 @@ fun SearchAlbumRow(album: com.music.spotui.data.entity.AlbumsModel, onClick: () 
     }
 }
 
-/** Spotify's "Browse all" categories: name + tile colour + the search query it runs. */
+/** Exact 2026 iOS Apple Music Search category grid: 28 rounded 16dp tiles (height 110dp). */
 private val browseCategories: List<Triple<String, Color, String>> = listOf(
-    Triple("Music", Color(0xFFDC148C), "Top hits"),
-    Triple("Podcasts", Color(0xFF1E3264), "Podcast"),
-    Triple("Made For You", Color(0xFFFA2D48), "Essential hits"),
-    Triple("New Releases", Color(0xFFE8115B), "New releases"),
-    Triple("Pop", Color(0xFF8D67AB), "Pop"),
-    Triple("Hip-Hop", Color(0xFF477D95), "Hip hop"),
-    Triple("Rock", Color(0xFFE61E32), "Rock"),
-    Triple("Latin", Color(0xFFE1118C), "Latin"),
-    Triple("Country", Color(0xFFD84000), "Country"),
-    Triple("R&B", Color(0xFFBA5D07), "R&B"),
-    Triple("K-Pop", Color(0xFF148A08), "K-pop"),
-    Triple("Indie", Color(0xFF608108), "Indie"),
-    Triple("Dance/Electronic", Color(0xFF056952), "Electronic dance"),
-    Triple("Metal", Color(0xFF777777), "Metal"),
-    Triple("Chill", Color(0xFF1E3264), "Chill"),
+    Triple("NYE 2027", Color(0xFFB31237), "New Year party hits"),
+    Triple("Bollywood", Color(0xFFE63946), "Bollywood hits"),
+    Triple("Punjabi", Color(0xFFD97706), "Punjabi hits"),
+    Triple("Tamil", Color(0xFF0D9488), "Tamil hits"),
+    Triple("Pop", Color(0xFFDB2777), "Pop hits"),
+    Triple("Telugu", Color(0xFF2563EB), "Telugu hits"),
+    Triple("Apple Music Radio", Color(0xFFFA2D48), "Global hits radio"),
     Triple("Charts", Color(0xFF8C1932), "Top charts"),
-    Triple("Workout", Color(0xFF777777), "Workout"),
-    Triple("Jazz", Color(0xFF503750), "Jazz"),
+    Triple("Sing", Color(0xFF9333EA), "Sing along hits"),
+    Triple("Spatial Audio", Color(0xFF1D3557), "Spatial audio hits"),
+    Triple("Indian Independent", Color(0xFF0F766E), "Indian indie"),
+    Triple("DJ Mixes", Color(0xFF4F46E5), "DJ mix dance"),
+    Triple("Heartbreak", Color(0xFFBE123C), "Sad heartbreak songs"),
+    Triple("Jazz", Color(0xFF503750), "Jazz classics"),
+    Triple("Feel Good", Color(0xFFEA580C), "Feel good music"),
+    Triple("Wellbeing", Color(0xFF059669), "Relaxing meditation"),
+    Triple("Motivation", Color(0xFFDC2626), "Workout motivation"),
+    Triple("Family", Color(0xFF0284C7), "Family hits"),
+    Triple("Commuting", Color(0xFF475569), "Road trip driving"),
+    Triple("Indie", Color(0xFF608108), "Indie hits"),
+    Triple("Blues", Color(0xFF1E3A8A), "Blues classics"),
+    Triple("Work", Color(0xFF334155), "Focus work music"),
+    Triple("Weekend", Color(0xFF7C3AED), "Weekend party"),
+    Triple("Concerts", Color(0xFFC026D3), "Live concert"),
+    Triple("K-Pop", Color(0xFF148A08), "K-pop hits"),
+    Triple("Pride", Color(0xFFE11D48), "Pride anthems"),
+    Triple("Party", Color(0xFFD946EF), "Party dance hits"),
+    Triple("Chill", Color(0xFF1E3264), "Chill vibes"),
 )
 
 @Composable
@@ -671,9 +695,10 @@ fun BrowseAllSection(onCategoryClick: (genre: String, title: String) -> Unit) {
         Text(
             text = "Browse Categories",
             color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 21.sp,
+            fontFamily = SFProDisplay,
+            fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.4).sp,
+            letterSpacing = (-0.5).sp,
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 10.dp),
         )
         browseCategories.chunked(2).forEach { rowItems ->
@@ -705,17 +730,24 @@ private fun BrowseCategoryTile(
 ) {
     val context = LocalContext.current
     val cover by androidx.compose.runtime.produceState(initialValue = "", key1 = query) {
-        value = if (name == "Made For You") "" else com.music.spotui.data.api.BrowseTileImages.coverFor(context, query)
+        value = if (name == "Apple Music Radio") "" else com.music.spotui.data.api.BrowseTileImages.coverFor(context, query)
     }
-    val tileBrush = if (name == "Made For You") {
-        androidx.compose.ui.graphics.Brush.linearGradient(
-            colors = listOf(Color(0xFFFA2D48), Color(0xFF8E2DE2)),
+    val tileBrush = when (name) {
+        "Apple Music Radio" -> androidx.compose.ui.graphics.Brush.linearGradient(
+            colors = listOf(Color(0xFFFA2D48), Color(0xFFB31257)),
         )
-    } else null
+        "NYE 2027" -> androidx.compose.ui.graphics.Brush.linearGradient(
+            colors = listOf(Color(0xFFD91E4E), Color(0xFF2B1055)),
+        )
+        "Spatial Audio" -> androidx.compose.ui.graphics.Brush.linearGradient(
+            colors = listOf(Color(0xFF007AFF), Color(0xFF1D3557)),
+        )
+        else -> null
+    }
     Box(
         modifier = modifier
-            .height(108.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .height(110.dp)
+            .clip(RoundedCornerShape(16.dp))
             .then(
                 if (tileBrush != null) Modifier.background(tileBrush)
                 else Modifier.background(color),
@@ -738,17 +770,39 @@ private fun BrowseCategoryTile(
                     .background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             colors = listOf(
-                                color.copy(alpha = 0.25f),
+                                color.copy(alpha = 0.28f),
+                                color.copy(alpha = 0.55f),
                                 Color.Black.copy(alpha = 0.72f),
                             ),
                         ),
                     ),
             )
         }
+        if (name == "NYE 2027") {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(AppleMusicRed)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    text = "LIVE",
+                    color = Color.White,
+                    fontFamily = SFProText,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                )
+            }
+        }
         Text(
             text = name,
             color = Color.White,
+            fontFamily = SFProDisplay,
             fontSize = 16.sp,
+            lineHeight = 19.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.3).sp,
             maxLines = 2,
@@ -761,6 +815,11 @@ private fun BrowseCategoryTile(
 
 @Composable
 fun SearchTopBar(navController: NavController) {
+    val isDark = LocalAppleDark.current
+    val menuBg = if (isDark) Color(0xFF1C1C1E) else Color.White
+    val onBg = MaterialTheme.colorScheme.onBackground
+    var showMenu by remember { mutableStateOf(false) }
+
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -770,14 +829,42 @@ fun SearchTopBar(navController: NavController) {
     ) {
         Text(
             text = "Search",
-            color = MaterialTheme.colorScheme.onBackground,
+            color = onBg,
+            fontFamily = SFProDisplay,
             fontSize = 34.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp,
         )
-        com.music.spotui.ui.components.AppleProfileIconButton(
-            onClick = { navController.navigate(Routes.Profile.route) },
-        )
+        Box {
+            AppleOverflowMenuButton(onClick = { showMenu = true })
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                modifier = Modifier.background(menuBg),
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Account Profile", color = onBg, fontFamily = SFProText) },
+                    onClick = {
+                        showMenu = false
+                        navController.navigate(Routes.Profile.route)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Downloads", color = onBg, fontFamily = SFProText) },
+                    onClick = {
+                        showMenu = false
+                        navController.navigate(Routes.Downloads.route)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Settings", color = onBg, fontFamily = SFProText) },
+                    onClick = {
+                        showMenu = false
+                        navController.navigate(Routes.Settings.route)
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -789,26 +876,29 @@ fun SearchStickyBar(
     onFocusChange: (Boolean) -> Unit = {},
     onTextChange: (String) -> Unit,
 ) {
+    val isDark = LocalAppleDark.current
+    val pillBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(horizontal = 14.dp),
+                .height(44.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(pillBg)
+                .padding(horizontal = 16.dp),
         ) {
             Icon(
                 painterResource(id = R.drawable.ic_sf_search),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = Color(0xFF8E8E93),
                 contentDescription = "Search",
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(10.dp))
             Box(
@@ -817,9 +907,10 @@ fun SearchStickyBar(
             ) {
                 if (text.isEmpty()) {
                     Text(
-                        text = "Artists, Songs, Lyrics and More",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 15.sp,
+                        text = "Artists, Songs, Lyrics and more",
+                        color = Color(0xFF8E8E93),
+                        fontFamily = SFProText,
+                        fontSize = 16.sp,
                         lineHeight = 20.sp,
                         fontWeight = FontWeight.Normal,
                         maxLines = 1,
@@ -832,7 +923,8 @@ fun SearchStickyBar(
                     singleLine = true,
                     cursorBrush = SolidColor(AppPalette),
                     textStyle = TextStyle(
-                        fontSize = 15.sp,
+                        fontFamily = SFProText,
+                        fontSize = 16.sp,
                         lineHeight = 20.sp,
                         color = MaterialTheme.colorScheme.onBackground,
                         fontWeight = FontWeight.Normal,
@@ -846,7 +938,7 @@ fun SearchStickyBar(
                 Spacer(Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Default.Close,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = Color(0xFF8E8E93),
                     contentDescription = "Clear search",
                     modifier = Modifier
                         .size(18.dp)

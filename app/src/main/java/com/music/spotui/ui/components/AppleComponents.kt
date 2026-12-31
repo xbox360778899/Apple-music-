@@ -36,7 +36,13 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.integration.compose.placeholder
 import com.music.spotui.R
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.draw.shadow
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.LocalAppleDark
 import com.music.spotui.ui.theme.SFProDisplay
 import com.music.spotui.ui.theme.SFProText
 
@@ -279,6 +285,108 @@ fun AppleIconTile(
             contentDescription = contentDescription,
             tint = iconTint,
             modifier = Modifier.size(size * 0.45f),
+        )
+    }
+}
+
+/** Circular frosted-glass `⋮` overflow button matching Search, Radio, New, and Settings screenshots. */
+@Composable
+fun AppleOverflowMenuButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+) {
+    val isDark = LocalAppleDark.current
+    val bg = if (isDark) Color(0xCC1C1C1E) else Color(0xF2FFFFFF)
+    val borderCol = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+    val tint = if (isDark) Color.White else Color(0xFF1D1D1F)
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(size)
+            .shadow(
+                elevation = if (isDark) 0.dp else 4.dp,
+                shape = CircleShape,
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.12f),
+            )
+            .clip(CircleShape)
+            .background(bg)
+            .border(0.5.dp, borderCol, CircleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
+    ) {
+        Icon(
+            imageVector = Icons.Default.MoreVert,
+            contentDescription = "More options",
+            tint = tint,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** Circular frosted-glass `←` back button matching the 2026 iOS Apple Music Settings header. */
+@Composable
+fun AppleBackCircleButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+) {
+    val isDark = LocalAppleDark.current
+    val bg = if (isDark) Color(0xCC1C1C1E) else Color(0xF2FFFFFF)
+    val borderCol = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+    val tint = if (isDark) Color.White else Color(0xFF1D1D1F)
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(size)
+            .shadow(
+                elevation = if (isDark) 0.dp else 4.dp,
+                shape = CircleShape,
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.12f),
+            )
+            .clip(CircleShape)
+            .background(bg)
+            .border(0.5.dp, borderCol, CircleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = "Back",
+            tint = tint,
+            modifier = Modifier.size(19.dp),
+        )
+    }
+}
+
+/** Compact iOS Apple Music `E` explicit badge for tracks, albums, and episodes. */
+@Composable
+fun AppleExplicitBadge(modifier: Modifier = Modifier) {
+    val isDark = LocalAppleDark.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(15.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(if (isDark) Color(0xFF8E8E93) else Color(0xFF8E8E93)),
+    ) {
+        Text(
+            text = "E",
+            color = if (isDark) Color.Black else Color.White,
+            fontFamily = SFProText,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 9.sp,
         )
     }
 }

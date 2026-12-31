@@ -17,12 +17,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -56,8 +56,9 @@ import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.ui.components.AppleArtworkCard
 import com.music.spotui.ui.components.AppleCityChartCard
 import com.music.spotui.ui.components.AppleDownloadButton
+import com.music.spotui.ui.components.AppleExplicitBadge
 import com.music.spotui.ui.components.AppleExploreListRow
-import com.music.spotui.ui.components.AppleProfileIconButton
+import com.music.spotui.ui.components.AppleOverflowMenuButton
 import com.music.spotui.ui.components.AppleSectionHeader
 import com.music.spotui.ui.components.AppleTop100MosaicCard
 import com.music.spotui.ui.components.SongOptionsSheet
@@ -65,6 +66,7 @@ import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.navigation.categoryRoute
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.ui.theme.LocalAppleDark
 import com.music.spotui.ui.theme.SFProDisplay
 import com.music.spotui.ui.theme.SFProText
 import com.music.spotui.ui.viewmodel.PlayerViewModel
@@ -85,6 +87,20 @@ private val cityCharts = listOf(
     Triple("New York", "New York hits", listOf(Color(0xFF00897B), Color(0xFF3949AB))),
 )
 
+private data class ComingSoonAlbum(
+    val title: String,
+    val artist: String,
+    val isExplicit: Boolean,
+    val c1: Color,
+    val c2: Color,
+)
+
+private val comingSoonAlbums = listOf(
+    ComingSoonAlbum("UGLY", "Teddy Swims", true, Color(0xFF1F2937), Color(0xFFB91C1C)),
+    ComingSoonAlbum("Keep the Lights On", "Kameron Marlowe", false, Color(0xFF78350F), Color(0xFFD97706)),
+    ComingSoonAlbum("Midnight Horizons", "The Weeknd", true, Color(0xFF0F172A), Color(0xFF6D28D9)),
+)
+
 private val moreToExploreItems = listOf(
     "Concerts" to "Live concert hits",
     "Browse by Genre" to "Top hits",
@@ -97,9 +113,10 @@ private val moreToExploreItems = listOf(
 )
 
 /**
- * Authentic Apple Music New tab matching the user's real Apple Music screenshots:
- * New Releases, Daily Top 100 colorful mosaic cards, City Charts (Top 25),
- * Picked For You, Top Songs with AppleDownloadButton, and More to Explore list.
+ * 1:1 iOS 2026 Apple Music New / Browse screen:
+ * Top-right circular frosted `⋮` menu, New Releases, Coming Soon > (with UGLY [E] Teddy Swims & Kameron Marlowe),
+ * Daily Top 100 mosaics, City Charts, Everyone's Listening To…, Top Songs with inline AppleDownloadButton,
+ * and More to Explore inside a grouped inset rounded card.
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
@@ -109,6 +126,7 @@ fun BrowseScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
     var catalog by remember { mutableStateOf(LiveCatalog.peekCached(context) ?: LiveCatalog.CatalogSnapshot()) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
     var menuSong by remember { mutableStateOf<SongsModel?>(null) }
 
     val refreshFeed: (Boolean) -> Unit = { force ->
@@ -134,10 +152,13 @@ fun BrowseScreen(navController: NavController) {
         )
     }
 
+    val isDark = LocalAppleDark.current
     val bg = MaterialTheme.colorScheme.background
     val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val secondary = Color(0xFF8E8E93)
+    val groupBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val menuBg = if (isDark) Color(0xFF1C1C1E) else Color.White
+    val dividerColor = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
 
     Surface(color = bg, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -164,36 +185,42 @@ fun BrowseScreen(navController: NavController) {
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.8).sp,
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable { refreshFeed(true) },
+                    Box {
+                        AppleOverflowMenuButton(onClick = { showMenu = true })
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                            modifier = Modifier.background(menuBg),
                         ) {
-                            if (isRefreshing) {
-                                CircularProgressIndicator(
-                                    color = AppPalette,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = "Refresh new music",
-                                    tint = AppPalette,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
+                            DropdownMenuItem(
+                                text = { Text(if (isRefreshing) "Refreshing…" else "Refresh New Music", color = onBg, fontFamily = SFProText) },
+                                onClick = {
+                                    showMenu = false
+                                    refreshFeed(true)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Account Profile", color = onBg, fontFamily = SFProText) },
+                                onClick = {
+                                    showMenu = false
+                                    navController.navigate(Routes.Profile.route)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Downloads", color = onBg, fontFamily = SFProText) },
+                                onClick = {
+                                    showMenu = false
+                                    navController.navigate(Routes.Downloads.route)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Settings", color = onBg, fontFamily = SFProText) },
+                                onClick = {
+                                    showMenu = false
+                                    navController.navigate(Routes.Settings.route)
+                                },
+                            )
                         }
-                        AppleProfileIconButton(
-                            onClick = { navController.navigate(Routes.Profile.route) },
-                        )
                     }
                 }
             }
@@ -203,8 +230,8 @@ fun BrowseScreen(navController: NavController) {
                 item {
                     AppleSectionHeader(title = "New Releases")
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         items(catalog.topAlbums.size) { i ->
                             val album = catalog.topAlbums[i]
@@ -220,6 +247,82 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
+            // Coming Soon > Carousel (matches Screenshot 10: UGLY [E] Teddy Swims, Kameron Marlowe)
+            item {
+                AppleSectionHeader(
+                    title = "Coming Soon",
+                    onSeeAllClick = { navController.navigate(categoryRoute("New releases", "Coming Soon")) },
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(comingSoonAlbums.size) { i ->
+                        val item = comingSoonAlbums[i]
+                        val liveCover = catalog.topAlbums.getOrNull(i + 2)?.coverUri.orEmpty()
+                        Column(
+                            modifier = Modifier
+                                .width(164.dp)
+                                .clickable { navController.navigate(albumRoute(item.title, item.artist)) },
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(164.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Brush.linearGradient(listOf(item.c1, item.c2))),
+                            ) {
+                                if (liveCover.isNotBlank()) {
+                                    GlideImage(
+                                        model = liveCover,
+                                        contentDescription = item.title,
+                                        contentScale = ContentScale.Crop,
+                                        loading = placeholder(R.drawable.placeholder),
+                                        failure = placeholder(R.drawable.placeholder),
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    Text(
+                                        text = item.title.uppercase(),
+                                        color = Color.White,
+                                        fontFamily = SFProDisplay,
+                                        fontSize = 24.sp,
+                                        fontWeight = FontWeight.Black,
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .padding(12.dp),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = item.title,
+                                    color = onBg,
+                                    fontFamily = SFProText,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (item.isExplicit) {
+                                    Spacer(Modifier.width(5.dp))
+                                    AppleExplicitBadge()
+                                }
+                            }
+                            Text(
+                                text = item.artist,
+                                color = secondary,
+                                fontFamily = SFProText,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
             // Daily Top 100 — authentic Apple Music mosaic cards
             item {
                 AppleSectionHeader(
@@ -227,7 +330,7 @@ fun BrowseScreen(navController: NavController) {
                     onSeeAllClick = { navController.navigate(categoryRoute("Top global hits", "Daily Top 100")) },
                 )
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     items(top100Regions.size) { i ->
@@ -242,14 +345,14 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
-            // City Charts — authentic Top 25 city cards
+            // City Charts — Top 25 city cards
             item {
                 AppleSectionHeader(
                     title = "City Charts",
                     onSeeAllClick = { navController.navigate(categoryRoute("Top hits", "City Charts")) },
                 )
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     items(cityCharts.size) { i ->
@@ -266,12 +369,12 @@ fun BrowseScreen(navController: NavController) {
                 }
             }
 
-            // Personalized Recommendations (from listening history + fresh genres)
+            // Personalized Recommendations
             if (catalog.recommendations.isNotEmpty()) {
                 item {
                     AppleSectionHeader(title = "Everyone's Listening To…")
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         items(catalog.recommendations.size) { i ->
@@ -308,7 +411,7 @@ fun BrowseScreen(navController: NavController) {
                                 playerViewModel.updateQueue(catalog.topSongs)
                                 playerViewModel.playSongAt(catalog.topSongs, i, context)
                             }
-                            .padding(start = 20.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+                            .padding(start = 16.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
                     ) {
                         GlideImage(
                             model = song.coverUri,
@@ -362,27 +465,35 @@ fun BrowseScreen(navController: NavController) {
                     }
                     if (i < topSongs.lastIndex) {
                         HorizontalDivider(
-                            color = dividerColor.copy(alpha = 0.5f),
-                            thickness = 0.5.dp,
-                            modifier = Modifier.padding(start = 104.dp, end = 20.dp),
+                            color = dividerColor,
+                            thickness = 0.6.dp,
+                            modifier = Modifier.padding(start = 102.dp, end = 16.dp),
                         )
                     }
                 }
             }
 
-            // More to Explore — authentic Apple Music list rows
+            // More to Explore — grouped inset rounded card matching Screenshot 10
             item {
                 Spacer(Modifier.height(10.dp))
                 AppleSectionHeader(title = "More to Explore")
-                moreToExploreItems.forEachIndexed { idx, (title, query) ->
-                    AppleExploreListRow(
-                        title = title,
-                        showDivider = idx < moreToExploreItems.lastIndex,
-                        onClick = {
-                            if (title == "Browse by Genre") navController.navigate(Routes.Search.route)
-                            else navController.navigate(categoryRoute(query, title))
-                        },
-                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(groupBg),
+                ) {
+                    moreToExploreItems.forEachIndexed { idx, (title, query) ->
+                        AppleExploreListRow(
+                            title = title,
+                            showDivider = idx < moreToExploreItems.lastIndex,
+                            onClick = {
+                                if (title == "Browse by Genre") navController.navigate(Routes.Search.route)
+                                else navController.navigate(categoryRoute(query, title))
+                            },
+                        )
+                    }
                 }
             }
         }

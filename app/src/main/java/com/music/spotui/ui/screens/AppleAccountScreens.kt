@@ -161,7 +161,7 @@ fun AppleLoginScreen(navController: NavController) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Sign in with your YouTube Music or Spotify account, or jump right in to start listening.",
+            text = "Sign in with your YouTube Music or connected music account, or jump right in to start listening.",
             color = secondary,
             fontFamily = SFProText,
             fontSize = 15.sp,
@@ -201,7 +201,7 @@ fun AppleLoginScreen(navController: NavController) {
 
         Spacer(Modifier.height(12.dp))
 
-        // Real Login #2: Spotify OAuth WebView
+        // Real Login #2: Connected Music Account OAuth WebView
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -225,7 +225,7 @@ fun AppleLoginScreen(navController: NavController) {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "Sign in with Spotify",
+                    text = "Connect Music Account",
                     color = onBg,
                     fontFamily = SFProText,
                     fontSize = 16.sp,
@@ -236,7 +236,7 @@ fun AppleLoginScreen(navController: NavController) {
 
         Spacer(Modifier.height(16.dp))
 
-        // Skip straight to Home (works immediately with YouTube/InnerTube + live iTunes catalog)
+        // Skip straight to Home (works immediately with YouTube/InnerTube + live catalog)
         TextButton(
             onClick = {
                 AppleAccountStore.signIn(
@@ -280,8 +280,8 @@ fun AppleLoginScreen(navController: NavController) {
             )
             HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
             WelcomeFeatureRow(
-                title = "YouTube Music & Spotify Sync",
-                subtitle = "Connect real accounts anytime for playlists, likes, and recommendations",
+                title = "Library & Playlist Sync",
+                subtitle = "Connect accounts anytime for playlists, likes, and recommendations",
                 onBg = onBg,
                 secondary = secondary,
             )
@@ -297,7 +297,7 @@ fun AppleLoginScreen(navController: NavController) {
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "Both accounts are optional and only authenticate directly with YouTube Music or Spotify.",
+            text = "Accounts are optional and authenticate directly with your music service.",
             color = secondary.copy(alpha = 0.75f),
             fontFamily = SFProText,
             fontSize = 11.sp,
