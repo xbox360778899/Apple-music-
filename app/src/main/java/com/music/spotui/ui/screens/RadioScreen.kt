@@ -64,6 +64,7 @@ import com.music.spotui.ui.components.AppleSectionHeader
 import com.music.spotui.ui.components.SongOptionsSheet
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.categoryRoute
+import com.music.spotui.ui.navigation.videoPlayerRoute
 import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.theme.AppleMusicRed
 import com.music.spotui.ui.theme.LocalAppleDark
@@ -560,7 +561,15 @@ fun RadioScreen(navController: NavController) {
                     Column(
                         modifier = Modifier
                             .width(214.dp)
-                            .clickable { playStationQuery(title, title) },
+                            .clickable {
+                                navController.navigate(
+                                    videoPlayerRoute(
+                                        query = "$title $subtitle interview",
+                                        title = title,
+                                        subtitle = subtitle,
+                                    ),
+                                )
+                            },
                     ) {
                         Box(
                             modifier = Modifier

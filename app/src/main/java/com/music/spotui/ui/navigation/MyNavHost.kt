@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.music.spotui.data.preferences.AppleAccountStore
 import com.music.spotui.data.preferences.LocalPlaylistsStore
 import com.music.spotui.ui.screens.AppleLoginScreen
-import com.music.spotui.ui.screens.AppleProfileScreen
 import com.music.spotui.ui.screens.BrowseScreen
 import com.music.spotui.ui.screens.SpotifyLoginScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -43,6 +42,7 @@ import com.music.spotui.ui.screens.QueueScreen
 import com.music.spotui.ui.screens.RadioScreen
 import com.music.spotui.ui.screens.SearchScreen
 import com.music.spotui.ui.screens.SettingsScreen
+import com.music.spotui.ui.screens.VideoPlayerScreen
 import com.music.spotui.ui.viewmodel.PlayerViewModel
 
 @RequiresApi(Build.VERSION_CODES.S)
@@ -98,11 +98,11 @@ fun MyNavHost(
             AppleLoginScreen(navHostController)
         }
         composable(Routes.Profile.route){
-            LaunchedEffect(playerState) {
+            LaunchedEffect(Unit) {
                 bottomBarState.value = false
-                bottomBarPlayerState.value = playerState != ""
+                bottomBarPlayerState.value = false
             }
-            AppleProfileScreen(navHostController)
+            SettingsScreen(navHostController)
         }
         composable(
             route = "${Routes.Login.route}?email={email}&autoGoogle={autoGoogle}",
@@ -191,11 +191,31 @@ fun MyNavHost(
         }
 
         composable(Routes.Settings.route){
-            LaunchedEffect(playerState) {
-                bottomBarState.value = true
-                bottomBarPlayerState.value = playerState != ""
+            LaunchedEffect(Unit) {
+                bottomBarState.value = false
+                bottomBarPlayerState.value = false
             }
             SettingsScreen(navHostController)
+        }
+
+        composable(
+            "${Routes.VideoPlayer.route}?query={query}&title={title}&subtitle={subtitle}",
+            arguments = listOf(
+                navArgument("query") { defaultValue = "" },
+                navArgument("title") { defaultValue = "" },
+                navArgument("subtitle") { defaultValue = "" },
+            ),
+        ) { entry ->
+            LaunchedEffect(Unit) {
+                bottomBarState.value = false
+                bottomBarPlayerState.value = false
+            }
+            VideoPlayerScreen(
+                navController = navHostController,
+                query = entry.arguments?.getString("query").orEmpty(),
+                title = entry.arguments?.getString("title").orEmpty(),
+                subtitle = entry.arguments?.getString("subtitle").orEmpty(),
+            )
         }
 
         composable(Routes.MornyeVerify.route) {

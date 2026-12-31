@@ -37,7 +37,12 @@ sealed class Routes(
     object MusicSource : Routes(0, "MusicSource", "musicsource")
     object YouTubeLogin : Routes(0, "YouTubeLogin", "youtubelogin")
     object LocalFiles : Routes(0, "LocalFiles", "localfiles")
+    object VideoPlayer : Routes(0, "VideoPlayer", "videoplayer")
 }
+
+/** Builds an in-app Music Video player route resolving real YouTube Music videos via InnerTube. */
+fun videoPlayerRoute(query: String, title: String = "", subtitle: String = ""): String =
+    "${Routes.VideoPlayer.route}?query=${android.net.Uri.encode(query)}&title=${android.net.Uri.encode(title)}&subtitle=${android.net.Uri.encode(subtitle)}"
 
 /** Builds a Browse-category route carrying the search genre and a display title. */
 fun categoryRoute(genre: String, title: String): String =

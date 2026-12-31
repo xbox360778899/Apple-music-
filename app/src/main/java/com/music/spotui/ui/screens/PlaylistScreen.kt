@@ -156,9 +156,39 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
             }
         }
 
-        val headerTint = if (isDark) dominantColor.copy(alpha = 0.45f) else dominantColor.copy(alpha = 0.16f)
+        val surfaceLum = (0.299f * dominantColor.red + 0.587f * dominantColor.green + 0.114f * dominantColor.blue)
+        val hasCoverTint = playlist.coverUri.isNotBlank() && dominantColor != bg
+        val isLightWash = if (hasCoverTint) surfaceLum >= 0.54f else !isDark
+        val topWash = if (hasCoverTint) dominantColor else if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+        val midWash = if (hasCoverTint) {
+            Color(
+                red = dominantColor.red * 0.86f + (if (isLightWash) 0.14f else 0.04f),
+                green = dominantColor.green * 0.86f + (if (isLightWash) 0.14f else 0.04f),
+                blue = dominantColor.blue * 0.86f + (if (isLightWash) 0.14f else 0.04f),
+                alpha = 1f,
+            )
+        } else bg
+        val bottomWash = if (hasCoverTint) {
+            Color(
+                red = dominantColor.red * 0.72f + (if (isLightWash) 0.28f else 0.03f),
+                green = dominantColor.green * 0.72f + (if (isLightWash) 0.28f else 0.03f),
+                blue = dominantColor.blue * 0.72f + (if (isLightWash) 0.28f else 0.03f),
+                alpha = 1f,
+            )
+        } else bg
+        val inkPrimary = if (isLightWash) Color(0xFF1C1C1E) else Color.White
+        val inkSecondary = if (isLightWash) Color(0xFF1C1C1E).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.70f)
+        val washDivider = if (isLightWash) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.14f)
+        val sideCircleBg = if (isLightWash) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.18f)
+        val playPillBg = if (isLightWash) Color(0xFF1C1C1E) else Color.White
+        val playPillFg = if (isLightWash) Color.White else Color(0xFF1C1C1E)
         var showTopMenu by remember { mutableStateOf(false) }
 
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(topWash, midWash, bottomWash))),
+        ) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -228,7 +258,6 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                 ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(bg)
                     .consumeWindowInsets(innerPadding),
             ) {
                 item {
@@ -236,37 +265,32 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(headerTint, bg),
-                                ),
-                            )
-                            .padding(horizontal = 20.dp)
-                            .padding(top = 8.dp, bottom = 20.dp),
+                            .padding(horizontal = 24.dp)
+                            .padding(top = 6.dp, bottom = 22.dp),
                     ) {
                         GlideImage(
                             modifier = Modifier
-                                .size(236.dp)
+                                .size(254.dp)
                                 .shadow(
-                                    elevation = 16.dp,
-                                    shape = RoundedCornerShape(12.dp),
-                                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.5f else 0.16f),
-                                    spotColor = Color.Black.copy(alpha = if (isDark) 0.5f else 0.16f),
+                                    elevation = 24.dp,
+                                    shape = RoundedCornerShape(14.dp),
+                                    ambientColor = Color.Black.copy(alpha = 0.35f),
+                                    spotColor = Color.Black.copy(alpha = 0.35f),
                                 )
-                                .clip(RoundedCornerShape(12.dp)),
+                                .clip(RoundedCornerShape(14.dp)),
                             model = playlist.coverUri,
                             failure = placeholder(R.drawable.placeholder),
                             contentScale = ContentScale.Crop,
                             contentDescription = playlist.name,
                         )
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(22.dp))
 
                         Text(
                             text = playlist.name.ifBlank { playlistName },
-                            color = onBg,
+                            color = inkPrimary,
                             fontFamily = SFProDisplay,
-                            fontSize = 23.sp,
+                            fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.5).sp,
                             textAlign = TextAlign.Center,
@@ -286,9 +310,9 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = ownerLabel,
-                                color = AppleMusicRed,
+                                color = if (isLightWash) inkPrimary.copy(alpha = 0.82f) else Color.White.copy(alpha = 0.88f),
                                 fontFamily = SFProText,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center,
                             )
@@ -298,7 +322,7 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = playlist.time,
-                                color = secondary,
+                                color = inkSecondary,
                                 fontFamily = SFProText,
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp,
@@ -309,15 +333,12 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                             )
                         }
 
-                        // Apple Music 7.1.0 centered action bar: Shuffle circle | Black/White Play pill | + circle
+                        // iOS 26.4 centered action bar: Shuffle circle | High-contrast Play pill | Download circle
                         if (songs.isNotEmpty()) {
                             val isPlayingNow = playlistViewModel.currentSongPlayingState.value &&
                                 songs.any { it.id == playlistViewModel.currentSongId.value }
-                            val playPillBg = if (isDark) Color.White else Color(0xFF1C1C1E)
-                            val playPillFg = if (isDark) Color.Black else Color.White
-                            val sideCircleBg = if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
 
-                            Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(20.dp))
 
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
@@ -352,16 +373,16 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_player_shuffle),
                                         contentDescription = "Shuffle",
-                                        tint = onBg,
+                                        tint = inkPrimary,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 }
 
-                                // Solid Black (Light Mode) / White (Dark Mode) Pill Play Button
+                                // Luminance-adaptive Solid Pill Play Button
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .width(164.dp)
+                                        .width(168.dp)
                                         .height(48.dp)
                                         .clip(RoundedCornerShape(50))
                                         .background(playPillBg)
@@ -409,14 +430,14 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                     }
                                 }
 
-                                // Circular Download / Add button (matches Apple Music 7.1.0 action bar)
+                                // Circular Download / Add button
                                 com.music.spotui.ui.components.AppleBatchDownloadButton(
                                     songs = songs,
                                     context = context,
                                     onRequestDownloadAll = { askDownloadAll = true },
                                     size = 48.dp,
                                     containerColor = sideCircleBg,
-                                    tint = onBg,
+                                    tint = inkPrimary,
                                 )
                             }
 
@@ -430,7 +451,7 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                             ) {
                                 Text(
                                     text = "${songs.size} ${if (songs.size == 1) "song" else "songs"}",
-                                    color = secondary,
+                                    color = inkSecondary,
                                     fontFamily = SFProText,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
@@ -444,7 +465,7 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                 ) {
                                     Text(
                                         text = sortLabels[sortOrder],
-                                        color = if (sortOrder == 0) secondary else AppleMusicRed,
+                                        color = if (sortOrder == 0) inkSecondary else if (isLightWash) AppleMusicRed else Color.White,
                                         fontFamily = SFProText,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
@@ -453,7 +474,7 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                     Icon(
                                         imageVector = Icons.Default.KeyboardArrowDown,
                                         contentDescription = null,
-                                        tint = if (sortOrder == 0) secondary else AppleMusicRed,
+                                        tint = if (sortOrder == 0) inkSecondary else if (isLightWash) AppleMusicRed else Color.White,
                                         modifier = Modifier.size(16.dp),
                                     )
                                 }
@@ -466,8 +487,8 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                 if (displaySongs.isNotEmpty()) {
                     item {
                         HorizontalDivider(
-                            color = dividerColor,
-                            thickness = 0.5.dp,
+                            color = washDivider,
+                            thickness = 0.6.dp,
                             modifier = Modifier.padding(horizontal = 20.dp),
                         )
                     }
@@ -483,7 +504,8 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                 itemsIndexed(displaySongs, key = { index, _ -> rowKeys[index] }) { index, song ->
                     com.music.spotui.ui.components.SwipeToQueue(song) {
                         val isCurrent = song.id == playlistViewModel.currentSongId.value
-                        val currentColor = if (isCurrent) AppleMusicRed else onBg
+                        val activeAccent = if (isLightWash) AppleMusicRed else Color.White
+                        val currentColor = if (isCurrent) activeAccent else inkPrimary
 
                         Column {
                             Row(
@@ -536,7 +558,7 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                     )
                                     Text(
                                         text = song.singer,
-                                        color = secondary,
+                                        color = inkSecondary,
                                         fontFamily = SFProText,
                                         fontSize = 13.sp,
                                         maxLines = 1,
@@ -547,20 +569,21 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                     song = song,
                                     context = context,
                                     size = 24.dp,
+                                    tint = if (isLightWash) AppleMusicRed else Color.White.copy(alpha = 0.85f),
                                 )
                                 IconButton(onClick = { menuSong = song }) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_dots),
                                         contentDescription = "More options for ${song.title}",
-                                        tint = secondary,
+                                        tint = inkSecondary,
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
                             }
                             if (index < displaySongs.lastIndex) {
                                 HorizontalDivider(
-                                    color = dividerColor,
-                                    thickness = 0.5.dp,
+                                    color = washDivider,
+                                    thickness = 0.6.dp,
                                     modifier = Modifier.padding(start = 80.dp, end = 20.dp),
                                 )
                             }
@@ -568,6 +591,7 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                     }
                 }
             }
+        }
         }
     }
 }

@@ -65,6 +65,7 @@ import com.music.spotui.ui.components.SongOptionsSheet
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.navigation.categoryRoute
+import com.music.spotui.ui.navigation.videoPlayerRoute
 import com.music.spotui.ui.theme.LocalAppleDark
 import com.music.spotui.ui.theme.SFProDisplay
 import com.music.spotui.ui.theme.SFProText
@@ -463,7 +464,15 @@ fun BrowseScreen(navController: NavController) {
                         Column(
                             modifier = Modifier
                                 .width(208.dp)
-                                .clickable { navController.navigate(categoryRoute(title, title)) },
+                                .clickable {
+                                    navController.navigate(
+                                        videoPlayerRoute(
+                                            query = "$title $subtitle interview",
+                                            title = title,
+                                            subtitle = subtitle,
+                                        ),
+                                    )
+                                },
                         ) {
                             Box(
                                 modifier = Modifier
@@ -532,7 +541,15 @@ fun BrowseScreen(navController: NavController) {
                         Column(
                             modifier = Modifier
                                 .width(208.dp)
-                                .clickable { navController.navigate(categoryRoute("$title $artist", title)) },
+                                .clickable {
+                                    navController.navigate(
+                                        videoPlayerRoute(
+                                            query = "$title $artist official music video",
+                                            title = title,
+                                            subtitle = artist,
+                                        ),
+                                    )
+                                },
                         ) {
                             Box(
                                 modifier = Modifier
@@ -701,8 +718,17 @@ fun BrowseScreen(navController: NavController) {
                         title = title,
                         showDivider = idx < moreToExploreItems.lastIndex,
                         onClick = {
-                            if (title == "Browse by Genre") navController.navigate(Routes.Search.route)
-                            else navController.navigate(categoryRoute(query, title))
+                            when (title) {
+                                "Browse by Genre" -> navController.navigate(Routes.Search.route)
+                                "Music Videos" -> navController.navigate(
+                                    videoPlayerRoute(
+                                        query = "latest official music videos 2026",
+                                        title = "Music Videos",
+                                        subtitle = "Trending Official Videos",
+                                    ),
+                                )
+                                else -> navController.navigate(categoryRoute(query, title))
+                            }
                         },
                     )
                 }

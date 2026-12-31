@@ -251,7 +251,7 @@ fun SettingsScreen(navController: NavController) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            if (isSignedIn) navController.navigate(Routes.Profile.route)
+                            if (isSignedIn) navController.navigate(Routes.AppleLogin.route)
                             else navController.navigate(Routes.AppleLogin.route)
                         }
                         .padding(horizontal = 16.dp, vertical = 14.dp),

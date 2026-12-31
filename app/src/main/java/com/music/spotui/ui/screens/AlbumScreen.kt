@@ -143,13 +143,8 @@ fun SumUpAlbumScreen(
     fallbackArtist: String = "",
     context: Context,
 ) {
-    val isDark = LocalAppleDark.current
     val bg = MaterialTheme.colorScheme.background
-    val onBg = MaterialTheme.colorScheme.onBackground
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val dividerColor = MaterialTheme.colorScheme.outlineVariant
-    val pillBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-
+    val isDark = LocalAppleDark.current
     val albumSongs: List<SongsModel> = songs
     val albumByName: Map<String, List<AlbumsModel>> = albums.groupBy { it.name }
     val currentAlbum = albumByName[albumName]?.firstOrNull()
@@ -165,13 +160,43 @@ fun SumUpAlbumScreen(
     val releaseMeta = remember(currentAlbum.time, albumSongs.size) {
         val cleanedTime = currentAlbum.time.trim()
         val typeLabel = if (albumSongs.size == 1) "Single" else "Album"
-        if (cleanedTime.isNotBlank()) "$typeLabel · $cleanedTime" else typeLabel
+        if (cleanedTime.isNotBlank()) "$typeLabel · $cleanedTime · Lossless" else "$typeLabel · Lossless"
     }
 
     var dominantColor by remember { mutableStateOf(bg) }
     Palette().extractSecondColorFromCoverUrl(context = context, currentAlbum.coverUri) { color ->
         dominantColor = color
     }
+
+    // Compute luminance-aware iOS 26.4 full-bleed atmospheric surface palette
+    val surfaceLum = (0.299f * dominantColor.red + 0.587f * dominantColor.green + 0.114f * dominantColor.blue)
+    val hasCoverTint = currentAlbum.coverUri.isNotBlank() && dominantColor != bg
+    val isLightWash = if (hasCoverTint) surfaceLum >= 0.54f else !isDark
+    val topWash = if (hasCoverTint) dominantColor else if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val midWash = if (hasCoverTint) {
+        Color(
+            red = dominantColor.red * 0.86f + (if (isLightWash) 0.14f else 0.04f),
+            green = dominantColor.green * 0.86f + (if (isLightWash) 0.14f else 0.04f),
+            blue = dominantColor.blue * 0.86f + (if (isLightWash) 0.14f else 0.04f),
+            alpha = 1f,
+        )
+    } else bg
+    val bottomWash = if (hasCoverTint) {
+        Color(
+            red = dominantColor.red * 0.72f + (if (isLightWash) 0.28f else 0.03f),
+            green = dominantColor.green * 0.72f + (if (isLightWash) 0.28f else 0.03f),
+            blue = dominantColor.blue * 0.72f + (if (isLightWash) 0.28f else 0.03f),
+            alpha = 1f,
+        )
+    } else bg
+
+    val inkPrimary = if (isLightWash) Color(0xFF1C1C1E) else Color.White
+    val inkSecondary = if (isLightWash) Color(0xFF1C1C1E).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.70f)
+    val dividerColor = if (isLightWash) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.14f)
+    val sideCircleBg = if (isLightWash) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.18f)
+    val playPillBg = if (isLightWash) Color(0xFF1C1C1E) else Color.White
+    val playPillFg = if (isLightWash) Color.White else Color(0xFF1C1C1E)
+    val activeAccent = if (isLightWash) AppleMusicRed else Color.White
 
     var isAlbumLiked by remember(currentAlbum.id) {
         mutableStateOf(isAlbumLiked(context, currentAlbum.id.toString()))
@@ -201,361 +226,360 @@ fun SumUpAlbumScreen(
         )
     }
 
-    val headerTint = if (isDark) dominantColor.copy(alpha = 0.42f) else dominantColor.copy(alpha = 0.16f)
-
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .padding(start = 12.dp)
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(pillBg.copy(alpha = 0.9f))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) { navController.navigateUp() },
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = AppleMusicRed,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                },
-                actions = {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(end = 12.dp),
-                    ) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(topWash, midWash, bottomWash),
+                ),
+            ),
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                CenterAlignedTopAppBar(
+                    navigationIcon = {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(34.dp)
+                                .padding(start = 12.dp)
+                                .size(36.dp)
                                 .clip(CircleShape)
-                                .background(if (isAlbumLiked) AppleMusicRed else pillBg.copy(alpha = 0.9f))
+                                .background(sideCircleBg)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
-                                ) {
-                                    if (isAlbumLiked) {
-                                        removeLikedAlbumId(context, currentAlbum.id.toString())
-                                        Toast.makeText(context, "Removed from Library", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        addLikedAlbumId(context, currentAlbum.id.toString())
-                                        Toast.makeText(context, "Added to Library", Toast.LENGTH_SHORT).show()
-                                    }
-                                    isAlbumLiked = isAlbumLiked(context, currentAlbum.id.toString())
-                                },
+                                ) { navController.navigateUp() },
                         ) {
                             Icon(
-                                imageVector = if (isAlbumLiked) Icons.Default.Check else Icons.Default.Add,
-                                contentDescription = if (isAlbumLiked) "In Library" else "Add to Library",
-                                tint = if (isAlbumLiked) Color.White else AppleMusicRed,
-                                modifier = Modifier.size(19.dp),
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = inkPrimary,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
-                        if (albumSongs.isNotEmpty()) {
-                            AppleBatchDownloadButton(
-                                songs = albumSongs,
-                                context = context,
-                                onRequestDownloadAll = { askDownloadAll = true },
-                                containerColor = pillBg.copy(alpha = 0.9f),
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color.Transparent,
-                ),
-                title = { Text(text = "") },
-            )
-        },
-    ) { innerPadding ->
-        LazyColumn(
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding(),
-                bottom = 160.dp,
-            ),
-            modifier = Modifier
-                .fillMaxSize()
-                .background(bg)
-                .consumeWindowInsets(innerPadding),
-        ) {
-            item {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(headerTint, bg),
-                            ),
-                        )
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 8.dp, bottom = 20.dp),
-                ) {
-                    GlideImage(
-                        modifier = Modifier
-                            .size(236.dp)
-                            .shadow(
-                                elevation = 18.dp,
-                                shape = RoundedCornerShape(12.dp),
-                                ambientColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.18f),
-                                spotColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.18f),
-                            )
-                            .clip(RoundedCornerShape(12.dp)),
-                        model = currentAlbum.coverUri,
-                        failure = placeholder(R.drawable.placeholder),
-                        contentScale = ContentScale.Crop,
-                        contentDescription = albumName,
-                    )
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    Text(
-                        text = albumName,
-                        color = onBg,
-                        fontFamily = SFProDisplay,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-
-                    if (displayArtist.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = displayArtist,
-                            color = AppleMusicRed,
-                            fontFamily = SFProText,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                val primaryArtist = displayArtist.substringBefore(",").trim()
-                                if (primaryArtist.isNotBlank()) {
-                                    navController.navigate(artistRoute(primaryArtist))
-                                }
-                            },
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = releaseMeta,
-                        color = secondary,
-                        fontFamily = SFProText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    if (albumSongs.isNotEmpty()) {
-                        val isPlayingNow = albumViewModel.currentSongPlayingState.value &&
-                            albumSongs.any { it.id == albumViewModel.currentSongId.value }
-
-                        Spacer(modifier = Modifier.height(18.dp))
-
+                    },
+                    actions = {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(end = 12.dp),
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(AppleMusicRed)
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isAlbumLiked) AppleMusicRed else sideCircleBg)
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
                                     ) {
-                                        when {
-                                            isPlayingNow -> albumViewModel.setPlaying(false)
-                                            albumSongs.any { it.id == albumViewModel.currentSongId.value } ->
-                                                albumViewModel.setPlaying(true)
-                                            else -> {
-                                                albumViewModel.updateQueue(albumSongs)
-                                                SongPlayer.playSong(albumSongs[0].url, context)
+                                        if (isAlbumLiked) {
+                                            removeLikedAlbumId(context, currentAlbum.id.toString())
+                                            Toast.makeText(context, "Removed from Library", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            addLikedAlbumId(context, currentAlbum.id.toString())
+                                            Toast.makeText(context, "Added to Library", Toast.LENGTH_SHORT).show()
+                                        }
+                                        isAlbumLiked = isAlbumLiked(context, currentAlbum.id.toString())
+                                    },
+                            ) {
+                                Icon(
+                                    imageVector = if (isAlbumLiked) Icons.Default.Check else Icons.Default.Add,
+                                    contentDescription = if (isAlbumLiked) "In Library" else "Add to Library",
+                                    tint = if (isAlbumLiked) Color.White else inkPrimary,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = Color.Transparent,
+                    ),
+                    title = { Text(text = "") },
+                )
+            },
+        ) { innerPadding ->
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = 160.dp,
+                ),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .consumeWindowInsets(innerPadding),
+            ) {
+                item {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .padding(top = 6.dp, bottom = 22.dp),
+                    ) {
+                        GlideImage(
+                            modifier = Modifier
+                                .size(254.dp)
+                                .shadow(
+                                    elevation = 24.dp,
+                                    shape = RoundedCornerShape(14.dp),
+                                    ambientColor = Color.Black.copy(alpha = 0.35f),
+                                    spotColor = Color.Black.copy(alpha = 0.35f),
+                                )
+                                .clip(RoundedCornerShape(14.dp)),
+                            model = currentAlbum.coverUri,
+                            failure = placeholder(R.drawable.placeholder),
+                            contentScale = ContentScale.Crop,
+                            contentDescription = albumName,
+                        )
+
+                        Spacer(modifier = Modifier.height(22.dp))
+
+                        Text(
+                            text = albumName,
+                            color = inkPrimary,
+                            fontFamily = SFProDisplay,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+
+                        if (displayArtist.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = displayArtist,
+                                color = if (isLightWash) inkPrimary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.90f),
+                                fontFamily = SFProText,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    val primaryArtist = displayArtist.substringBefore(",").trim()
+                                    if (primaryArtist.isNotBlank()) {
+                                        navController.navigate(artistRoute(primaryArtist))
+                                    }
+                                },
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = releaseMeta,
+                            color = inkSecondary,
+                            fontFamily = SFProText,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                        )
+
+                        // iOS 26.4 centered action row: Shuffle circle | High-contrast Play pill | Download circle
+                        if (albumSongs.isNotEmpty()) {
+                            val isPlayingNow = albumViewModel.currentSongPlayingState.value &&
+                                albumSongs.any { it.id == albumViewModel.currentSongId.value }
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(sideCircleBg)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                        ) {
+                                            albumViewModel.startShuffled(albumSongs)?.let { first ->
+                                                SongPlayer.playSong(first.url, context)
                                                 albumViewModel.updateSongState(
-                                                    albumSongs[0].coverUri,
-                                                    albumSongs[0].title,
-                                                    albumSongs[0].singer,
+                                                    first.coverUri,
+                                                    first.title,
+                                                    first.singer,
                                                     true,
-                                                    albumSongs[0].id,
+                                                    first.id,
                                                     0,
                                                     albumName,
                                                 )
                                             }
-                                        }
-                                    },
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        painter = painterResource(
-                                            id = if (isPlayingNow) R.drawable.ic_playing else R.drawable.play_svgrepo_com,
-                                        ),
-                                        contentDescription = if (isPlayingNow) "Pause" else "Play",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = if (isPlayingNow) "Pause" else "Play",
-                                        color = Color.White,
-                                        fontFamily = SFProText,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                }
-                            }
-
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(pillBg)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                    ) {
-                                        albumViewModel.startShuffled(albumSongs)?.let { first ->
-                                            SongPlayer.playSong(first.url, context)
-                                            albumViewModel.updateSongState(
-                                                first.coverUri,
-                                                first.title,
-                                                first.singer,
-                                                true,
-                                                first.id,
-                                                0,
-                                                albumName,
-                                            )
-                                        }
-                                    },
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                        },
+                                ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_player_shuffle),
                                         contentDescription = "Shuffle",
-                                        tint = AppleMusicRed,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = "Shuffle",
-                                        color = AppleMusicRed,
-                                        fontFamily = SFProText,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.SemiBold,
+                                        tint = inkPrimary,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
+
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .width(168.dp)
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(playPillBg)
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                        ) {
+                                            when {
+                                                isPlayingNow -> albumViewModel.setPlaying(false)
+                                                albumSongs.any { it.id == albumViewModel.currentSongId.value } ->
+                                                    albumViewModel.setPlaying(true)
+                                                else -> {
+                                                    albumViewModel.updateQueue(albumSongs)
+                                                    SongPlayer.playSong(albumSongs[0].url, context)
+                                                    albumViewModel.updateSongState(
+                                                        albumSongs[0].coverUri,
+                                                        albumSongs[0].title,
+                                                        albumSongs[0].singer,
+                                                        true,
+                                                        albumSongs[0].id,
+                                                        0,
+                                                        albumName,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            painter = painterResource(
+                                                id = if (isPlayingNow) R.drawable.ic_playing else R.drawable.play_svgrepo_com,
+                                            ),
+                                            contentDescription = if (isPlayingNow) "Pause" else "Play",
+                                            tint = playPillFg,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = if (isPlayingNow) "Pause" else "Play",
+                                            color = playPillFg,
+                                            fontFamily = SFProText,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+
+                                AppleBatchDownloadButton(
+                                    songs = albumSongs,
+                                    context = context,
+                                    onRequestDownloadAll = { askDownloadAll = true },
+                                    size = 48.dp,
+                                    containerColor = sideCircleBg,
+                                    tint = inkPrimary,
+                                )
                             }
                         }
                     }
                 }
-            }
 
-            if (albumSongs.isNotEmpty()) {
-                item {
-                    HorizontalDivider(
-                        color = dividerColor,
-                        thickness = 0.5.dp,
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                    )
-                }
+                if (albumSongs.isNotEmpty()) {
+                    item {
+                        HorizontalDivider(
+                            color = dividerColor,
+                            thickness = 0.6.dp,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                    }
 
-                itemsIndexed(albumSongs, key = { idx, s -> "${s.id}_$idx" }) { index, song ->
-                    com.music.spotui.ui.components.SwipeToQueue(song) {
-                        val isCurrent = song.id == albumViewModel.currentSongId.value
-                        val titleColor = if (isCurrent) AppleMusicRed else onBg
+                    itemsIndexed(albumSongs, key = { idx, s -> "${s.id}_$idx" }) { index, song ->
+                        com.music.spotui.ui.components.SwipeToQueue(song) {
+                            val isCurrent = song.id == albumViewModel.currentSongId.value
+                            val titleColor = if (isCurrent) activeAccent else inkPrimary
 
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        onLongClick = { menuSong = song },
-                                        onClick = {
-                                            albumViewModel.updateQueue(albumSongs)
-                                            SongPlayer.playSong(song.url, context)
-                                            albumViewModel.updateSongState(
-                                                song.coverUri,
-                                                song.title,
-                                                song.singer,
-                                                true,
-                                                song.id,
-                                                index,
-                                                albumName,
-                                            )
-                                        },
-                                    )
-                                    .padding(start = 20.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
-                            ) {
-                                Text(
-                                    text = "${index + 1}",
-                                    color = if (isCurrent) AppleMusicRed else secondary,
-                                    fontFamily = SFProText,
-                                    fontSize = 14.sp,
-                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                                    modifier = Modifier.width(28.dp),
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .combinedClickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onLongClick = { menuSong = song },
+                                            onClick = {
+                                                albumViewModel.updateQueue(albumSongs)
+                                                SongPlayer.playSong(song.url, context)
+                                                albumViewModel.updateSongState(
+                                                    song.coverUri,
+                                                    song.title,
+                                                    song.singer,
+                                                    true,
+                                                    song.id,
+                                                    index,
+                                                    albumName,
+                                                )
+                                            },
+                                        )
+                                        .padding(start = 20.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+                                ) {
                                     Text(
-                                        text = song.title,
-                                        color = titleColor,
+                                        text = "${index + 1}",
+                                        color = if (isCurrent) activeAccent else inkSecondary,
                                         fontFamily = SFProText,
-                                        fontSize = 16.sp,
-                                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        fontSize = 14.sp,
+                                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                        modifier = Modifier.width(28.dp),
                                     )
-                                    if (song.singer.isNotBlank() && song.singer != displayArtist) {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = song.singer,
-                                            color = secondary,
+                                            text = song.title,
+                                            color = titleColor,
                                             fontFamily = SFProText,
-                                            fontSize = 13.sp,
+                                            fontSize = 16.sp,
+                                            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
+                                        if (song.singer.isNotBlank() && song.singer != displayArtist) {
+                                            Text(
+                                                text = song.singer,
+                                                color = inkSecondary,
+                                                fontFamily = SFProText,
+                                                fontSize = 13.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    AppleDownloadButton(
+                                        song = song,
+                                        context = context,
+                                        size = 24.dp,
+                                        tint = if (isLightWash) AppleMusicRed else Color.White.copy(alpha = 0.85f),
+                                    )
+                                    IconButton(onClick = { menuSong = song }) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_dots),
+                                            contentDescription = "Options for ${song.title}",
+                                            tint = inkSecondary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
                                     }
                                 }
-                                AppleDownloadButton(song = song, context = context, size = 24.dp)
-                                IconButton(onClick = { menuSong = song }) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_dots),
-                                        contentDescription = "Options for ${song.title}",
-                                        tint = secondary,
-                                        modifier = Modifier.size(18.dp),
+                                if (index < albumSongs.lastIndex) {
+                                    HorizontalDivider(
+                                        color = dividerColor,
+                                        thickness = 0.6.dp,
+                                        modifier = Modifier.padding(start = 48.dp, end = 20.dp),
                                     )
                                 }
-                            }
-                            if (index < albumSongs.lastIndex) {
-                                HorizontalDivider(
-                                    color = dividerColor,
-                                    thickness = 0.5.dp,
-                                    modifier = Modifier.padding(start = 48.dp, end = 20.dp),
-                                )
                             }
                         }
                     }
