@@ -24,3 +24,7 @@ spotui builds on the work of several open-source projects:
 ## Disclaimer
 
 This project is for educational purposes only. Spotify is a trademark of Spotify AB.
+
+## APK downloads
+
+Each successful build publishes the debug APK to the rolling [Apple Music Latest Build release](https://github.com/xbox360778899/Apple-music-/releases/tag/latest). This repository is currently private, so users must be signed in to GitHub and have repository access to download the Release asset. The APK is not uploaded to GitHub Actions artifacts because the repository's artifact storage quota is exhausted.
